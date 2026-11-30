@@ -375,6 +375,7 @@
               "nomba-api-reference/transactions/fetch-creditdebit-transactions-on-the-parent-account",
               "nomba-api-reference/transactions/fetch-transactions-on-the-parent-account",
               "nomba-api-reference/transactions/fetch-transactions-on-the-sub-account",
+              "nomba-api-reference/transactions/fetch-virtual-account-transactions",
               "nomba-api-reference/transactions/filter-parent-account-transactions",
               "nomba-api-reference/transactions/filter-sub-account-transactions"
             ]
