@@ -7,6 +7,9 @@ icon: pen-nib
 <Note>
    We are constantly making changes to the Nomba API. We recommend reviewing this changelog to stay updated on what’s new, improved, or deprecated. This ensures you remain aligned with our product.
 </Note>
+### December 2026
+- **Checkout** `deprecated` – Nomba QR is no longer offered as a checkout payment method. Checkout orders that list `Nomba QR` in `allowedPaymentMethods` are still accepted: `Nomba QR` is ignored and the other listed methods are shown, or `Card` and `Transfer` if it was the only one. Your other payment methods are unchanged and no change to your integration is needed. See [Create a checkout order](/docs/products/accept-payment/create-checkout-order).
+
 ### November 2026
 - **Cable TV** `added` – New endpoint [`GET /v2/bill/cableTvProduct`](/nomba-api-reference/bills/fetch-cable-tv-plans-v2) returns a `productId` for every plan. [Subscribe to Cable TV](/docs/products/bills/subscribe-to-cable-tv) on v2 (`POST /v2/bill/cabletv` and `POST /v2/bill/cabletv/{subAccountId}`) now accepts an optional `productId`: when sent, that exact plan is bought at its price and `amount` is ignored. Without `productId` the plan is still chosen by `amount`, but an `amount` shared by more than one plan is now **rejected** so the wrong plan is never bought; send `productId` for those plans. The v1 subscription endpoints are unchanged. `GET /v1/bill/cableTvProduct` is now **deprecated**; it keeps working unchanged until it is removed in a future release.
 

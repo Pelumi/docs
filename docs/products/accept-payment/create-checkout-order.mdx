@@ -239,6 +239,10 @@ Supported values include:
 
 If `allowedPaymentMethods` is not provided, all enabled payment methods on your account will be displayed.
 
+<Note>
+  `Nomba QR` is no longer offered at checkout. If you send it, it is ignored and the other methods you listed are shown. If it is the only method you send, your account's default methods, `Card` and `Transfer`, are shown. You don't need to change your integration.
+</Note>
+
 Payment-method availability is region-aware and configuration-aware. For example:
 
 - Supported DRC `CDF` checkout flows can expose `MOMO`
