@@ -250,6 +250,37 @@ The content of the payload is a JSON object and it gives details about the event
     }
 } 
 ```
+
+```json expandable Payment Reversal
+{
+    "event_type": "payment_reversal",
+    "requestId": "a3f1c7e2-5b9d-4c08-9e6a-2d7b4f8c1e53",
+    "data": {
+        "merchant": {
+            "walletId": "67a3c9e1f4b28d05e7c16a93",
+            "walletBalance": 120000,
+            "userId": "5f2d8a14-7c3b-4e96-a1d0-89e9b3c6f2a7"
+        },
+        "terminal": {
+            "terminalLabel": "IKEJA MALL",
+            "terminalId": "3PLQ0042"
+        },
+        "transaction": {
+            "fee": 0,
+            "type": "purchase",
+            "transactionId": "POS-PURCHASE-5F2D8-0b7e4c21-6d3a-4f8e-b19c-7a2e5d9f4c60",
+            "responseCode": "",
+            "originatingFrom": "pos",
+            "rrn": "251012094512",
+            "cardIssuer": "VERVE",
+            "terminalSerialNumber": "91230989e9b4c7d15",
+            "transactionAmount": 25000,
+            "time": "2025-10-12T10:15:07Z"
+        },
+        "customer": {}
+    }
+}
+```
 </CodeGroup>
 
 ## Webhook signature verification
@@ -1112,6 +1143,19 @@ The table below gives proper perspective into how failed webhooks would be retri
 | 3             | `640 secs`               | `~ 11 mins`          |
 | 4             | `1440 secs`              | `24 mins`            |
 | 5             | `3200 secs`              | `~ 53 mins`          |
+
+### Payload on retries
+
+Every retry of a webhook carries the same payload as the original attempt. The `requestId`, `event_type` and the entire `data` object do not change between attempts. This also applies when you manually repush an event from the dashboard or through the repush API.
+
+Only the following headers change on each attempt:
+
+- `nomba-timestamp`: the time of that delivery attempt.
+- `nomba-signature` and `nomba-sig-value`: recomputed because the timestamp is part of the signed data.
+
+<Tip>
+  Use the `requestId` to detect duplicate deliveries of the same event, and always verify the signature using the `nomba-timestamp` header of the request you received. Do not compare signatures or timestamps across attempts to detect duplicates.
+</Tip>
 
 
 
