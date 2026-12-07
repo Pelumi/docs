@@ -231,7 +231,6 @@ Supported values include:
 
 - `Card`
 - `Transfer`
-- `Nomba QR`
 - `USSD`
 - `MOMO`
 - `Intl Card`
@@ -244,7 +243,7 @@ Payment-method availability is region-aware and configuration-aware. For example
 
 - Supported DRC `CDF` checkout flows can expose `MOMO`
 - Supported DRC `USD` checkout flows can expose `MOMO`, `Intl Card`, and `Apple Pay`
-- Nigerian checkout flows can continue to expose methods such as `Card`, `Transfer`, `USSD`, `Nomba QR`, and other enabled local methods
+- Nigerian checkout flows can continue to expose methods such as `Card`, `Transfer`, `USSD`, and other enabled local methods
 - Supported `GBP` and `EUR` checkout flows can expose `Intl Transfer` (Pay by Bank), alongside `Intl Card` and `Apple Pay`
 
 For Vendor API integrations, the authenticated account region determines the applicable checkout configuration. Currency alone should not be treated as the business-region source of truth.
