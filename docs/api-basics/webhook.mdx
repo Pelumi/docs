@@ -1138,11 +1138,13 @@ The table below gives proper perspective into how failed webhooks would be retri
 
 | No of Retries | WaitTime (in Seconds)    | WaitTime (in Mins)    |
 | ------------- | ------------------------ | -------------------- |
-| 1             | `120 secs`               | `2 mins`             |
-| 2             | `280 secs`               | `~ 5 mins`           |
-| 3             | `640 secs`               | `~ 11 mins`          |
-| 4             | `1440 secs`              | `24 mins`            |
-| 5             | `3200 secs`              | `~ 53 mins`          |
+| 1             | `50 secs`                | `< 1 min`            |
+| 2             | `120 secs`               | `2 mins`             |
+| 3             | `280 secs`               | `~ 5 mins`           |
+| 4             | `640 secs`               | `~ 11 mins`          |
+| 5             | `1440 secs`              | `24 mins`            |
+
+The wait time is measured from the previous failed attempt. If the fifth retry also fails, the webhook is marked as failed and no further automatic retries are made. You can still repush it manually.
 
 ### Payload on retries
 
