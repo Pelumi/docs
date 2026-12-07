@@ -11807,7 +11807,7 @@
                     "amount": 100,
                     "source": "api",
                     "sourceUserId": null,
-                    "customerBillerId": "08168969046",
+                    "customerBillerId": "08159969147",
                     "productId": "62130",
                     "meta": {
                       "api_rrn": "260927093143",
@@ -11936,7 +11936,7 @@
                     "amount": 100,
                     "source": "api",
                     "sourceUserId": null,
-                    "customerBillerId": "08168969046",
+                    "customerBillerId": "08159969147",
                     "productId": "62130",
                     "meta": {
                       "api_rrn": "260927093143",
@@ -12359,7 +12359,7 @@
                     "amount": 100,
                     "source": "api",
                     "sourceUserId": null,
-                    "customerBillerId": "08168969046",
+                    "customerBillerId": "08159969147",
                     "productId": "62130",
                     "meta": {
                       "api_rrn": "260927093143",
@@ -12488,7 +12488,7 @@
                     "amount": 100,
                     "source": "api",
                     "sourceUserId": null,
-                    "customerBillerId": "08168969046",
+                    "customerBillerId": "08159969147",
                     "productId": "62130",
                     "meta": {
                       "api_rrn": "260927093143",
@@ -20395,7 +20395,7 @@
           "customerBillerId": {
             "type": "string",
             "description": "Phone number credited with the data bundle",
-            "example": "08168969046"
+            "example": "08159969147"
           },
           "productId": {
             "type": "string",
