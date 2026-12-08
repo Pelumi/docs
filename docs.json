@@ -529,6 +529,9 @@
       "src": "/sdk-playground-map.js"
     },
     {
+      "src": "/sdk-playground-map-python.js"
+    },
+    {
       "src": "/try-it-dropdown.js"
     }
   ],

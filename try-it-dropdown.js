@@ -2,8 +2,22 @@
   if (window.__nombaTryItDropdown) return;
   window.__nombaTryItDropdown = true;
 
-  var PLAYGROUND_BASE = 'https://node-sdk-playground.kudi.ai/';
-  var map = window.__nombaSdkPlaygroundMap || {}; // set by /sdk-playground-map.js, loaded first
+  // One entry per SDK playground. Add a new one here (plus its map script in docs.json) to
+  // list it in the dropdown — no other code changes needed.
+  var PLAYGROUNDS = [
+    {
+      label: 'Node SDK Playground',
+      sub: 'Open this method in the Node SDK Playground',
+      base: 'https://node-sdk-playground.kudi.ai/',
+      map: window.__nombaSdkPlaygroundMap || {}, // set by /sdk-playground-map.js, loaded first
+    },
+    {
+      label: 'Python SDK Playground',
+      sub: 'Open this method in the Python SDK Playground',
+      base: 'https://python-sdk-playground.kudi.ai/',
+      map: window.__nombaSdkPlaygroundMapPython || {}, // set by /sdk-playground-map-python.js, loaded first
+    },
+  ];
 
   var style = document.createElement('style');
   style.textContent = [
@@ -37,7 +51,7 @@
     return verb + ' /' + segments.join('/');
   }
 
-  function buildDropdown(tryItBtn, playgroundHref) {
+  function buildDropdown(tryItBtn, sdkLinks) {
     tryItBtn.style.display = 'none';
     tryItBtn.setAttribute('data-ntr-wrapped', 'true');
 
@@ -70,15 +84,16 @@
     hereItem.innerHTML = 'Here<span class="ntr-item-sub">Try it in this page</span>';
     hereItem.addEventListener('click', function () { closeMenu(); tryItBtn.click(); });
 
-    var sdkItem = document.createElement('a');
-    sdkItem.className = 'ntr-item';
-    sdkItem.href = playgroundHref;
-    sdkItem.target = '_blank';
-    sdkItem.rel = 'noopener noreferrer';
-    sdkItem.innerHTML = 'SDK Playground<span class="ntr-item-sub">Open this method in the Node SDK Playground</span>';
-
     menu.appendChild(hereItem);
-    menu.appendChild(sdkItem);
+    sdkLinks.forEach(function (link) {
+      var sdkItem = document.createElement('a');
+      sdkItem.className = 'ntr-item';
+      sdkItem.href = link.href;
+      sdkItem.target = '_blank';
+      sdkItem.rel = 'noopener noreferrer';
+      sdkItem.innerHTML = link.label + '<span class="ntr-item-sub">' + link.sub + '</span>';
+      menu.appendChild(sdkItem);
+    });
 
     function closeMenu() { menu.classList.remove('open'); }
     function toggleMenu(e) { e.stopPropagation(); menu.classList.toggle('open'); }
@@ -94,9 +109,16 @@
   function processButton(tryItBtn) {
     if (tryItBtn.hasAttribute('data-ntr-wrapped')) return;
     var endpointKey = readEndpointKey(tryItBtn);
-    var sdkRef = endpointKey && map[endpointKey];
-    if (!sdkRef) return; // No SDK method for this endpoint: leave the plain "Try it" button alone.
-    buildDropdown(tryItBtn, PLAYGROUND_BASE + '#' + encodeURIComponent(sdkRef));
+    if (!endpointKey) return;
+
+    var sdkLinks = PLAYGROUNDS.map(function (playground) {
+      var sdkRef = playground.map[endpointKey];
+      if (!sdkRef) return null;
+      return { label: playground.label, sub: playground.sub, href: playground.base + '#' + encodeURIComponent(sdkRef) };
+    }).filter(Boolean);
+
+    if (!sdkLinks.length) return; // No SDK method for this endpoint in any playground: leave the plain "Try it" button alone.
+    buildDropdown(tryItBtn, sdkLinks);
   }
 
   function scan() {
