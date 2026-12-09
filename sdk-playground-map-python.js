@@ -95,3 +95,5 @@ window.__nombaSdkPlaygroundMapPython = {
   "POST /v1/auth/token/refresh": "client.refresh_token",
   "POST /v1/auth/token/revoke": "client.revoke_token"
 };
+
+document.dispatchEvent(new Event('nomba-sdk-map-ready'));

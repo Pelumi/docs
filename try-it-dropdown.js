@@ -4,18 +4,20 @@
 
   // One entry per SDK playground. Add a new one here (plus its map script in docs.json) to
   // list it in the dropdown — no other code changes needed.
+  //
+
   var PLAYGROUNDS = [
     {
       label: 'Node SDK Playground',
       sub: 'Open this method in the Node SDK Playground',
       base: 'https://node-sdk-playground.kudi.ai/',
-      map: window.__nombaSdkPlaygroundMap || {}, // set by /sdk-playground-map.js, loaded first
+      mapGlobal: '__nombaSdkPlaygroundMap', // set by /sdk-playground-map.js
     },
     {
       label: 'Python SDK Playground',
       sub: 'Open this method in the Python SDK Playground',
       base: 'https://python-sdk-playground.kudi.ai/',
-      map: window.__nombaSdkPlaygroundMapPython || {}, // set by /sdk-playground-map-python.js, loaded first
+      mapGlobal: '__nombaSdkPlaygroundMapPython', // set by /sdk-playground-map-python.js
     },
   ];
 
@@ -51,7 +53,15 @@
     return verb + ' /' + segments.join('/');
   }
 
-  function buildDropdown(tryItBtn, sdkLinks) {
+  function sdkLinksFor(endpointKey) {
+    return PLAYGROUNDS.map(function (playground) {
+      var sdkRef = (window[playground.mapGlobal] || {})[endpointKey];
+      if (!sdkRef) return null;
+      return { label: playground.label, sub: playground.sub, href: playground.base + '#' + encodeURIComponent(sdkRef) };
+    }).filter(Boolean);
+  }
+
+  function buildDropdown(tryItBtn, endpointKey) {
     tryItBtn.style.display = 'none';
     tryItBtn.setAttribute('data-ntr-wrapped', 'true');
 
@@ -84,19 +94,27 @@
     hereItem.innerHTML = 'Here<span class="ntr-item-sub">Try it in this page</span>';
     hereItem.addEventListener('click', function () { closeMenu(); tryItBtn.click(); });
 
-    menu.appendChild(hereItem);
-    sdkLinks.forEach(function (link) {
-      var sdkItem = document.createElement('a');
-      sdkItem.className = 'ntr-item';
-      sdkItem.href = link.href;
-      sdkItem.target = '_blank';
-      sdkItem.rel = 'noopener noreferrer';
-      sdkItem.innerHTML = link.label + '<span class="ntr-item-sub">' + link.sub + '</span>';
-      menu.appendChild(sdkItem);
-    });
+    // Built on each open so playground maps that loaded after this button was wrapped still show up.
+    function renderMenu() {
+      menu.innerHTML = '';
+      menu.appendChild(hereItem);
+      sdkLinksFor(endpointKey).forEach(function (link) {
+        var sdkItem = document.createElement('a');
+        sdkItem.className = 'ntr-item';
+        sdkItem.href = link.href;
+        sdkItem.target = '_blank';
+        sdkItem.rel = 'noopener noreferrer';
+        sdkItem.innerHTML = link.label + '<span class="ntr-item-sub">' + link.sub + '</span>';
+        menu.appendChild(sdkItem);
+      });
+    }
 
     function closeMenu() { menu.classList.remove('open'); }
-    function toggleMenu(e) { e.stopPropagation(); menu.classList.toggle('open'); }
+    function toggleMenu(e) {
+      e.stopPropagation();
+      if (!menu.classList.contains('open')) renderMenu();
+      menu.classList.toggle('open');
+    }
     caret.addEventListener('click', toggleMenu);
     document.addEventListener('click', closeMenu);
 
@@ -111,19 +129,16 @@
     var endpointKey = readEndpointKey(tryItBtn);
     if (!endpointKey) return;
 
-    var sdkLinks = PLAYGROUNDS.map(function (playground) {
-      var sdkRef = playground.map[endpointKey];
-      if (!sdkRef) return null;
-      return { label: playground.label, sub: playground.sub, href: playground.base + '#' + encodeURIComponent(sdkRef) };
-    }).filter(Boolean);
-
-    if (!sdkLinks.length) return; // No SDK method for this endpoint in any playground: leave the plain "Try it" button alone.
-    buildDropdown(tryItBtn, sdkLinks);
+    // No SDK method for this endpoint in any loaded playground map: leave the plain "Try it" button
+    // alone for now. A later 'nomba-sdk-map-ready' rescan wraps it if a late map has the endpoint.
+    if (!sdkLinksFor(endpointKey).length) return;
+    buildDropdown(tryItBtn, endpointKey);
   }
 
   function scan() {
     document.querySelectorAll('.tryit-button').forEach(processButton);
   }
   scan();
+  document.addEventListener('nomba-sdk-map-ready', scan);
   new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
 })();
