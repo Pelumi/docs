@@ -21,7 +21,7 @@ href="/nomba-api-reference/online-checkout/create-an-online-checkout-order">
 
 To create a checkout order, you need to authenticate with Nomba to get your [access token](/docs/getting-started/authentication). If you don't know how to do this, see the getting started section to learn how to obtain API keys and obtain access tokens. Checkout supports different payment methods based on your account, region, currency, and enabled checkout configuration.
 
-To generate a [checkout order link](/nomba-api-reference/online-checkout/create-an-online-checkout-order), make a `POST` call to `/checkout/order`. The Nomba API responds with a success message containing the checkout link, which your app will display to the customer for them to make payment.
+To generate a [checkout order link](/nomba-api-reference/online-checkout/create-an-online-checkout-order), make a `POST` call to `/v1/checkout/order`. The Nomba API responds with a success message containing the checkout link, which your app will display to the customer for them to make payment.
 
 Here are a few things to take note of when creating a checkout order.
 
@@ -136,7 +136,6 @@ To create a checkout, send a [POST request](/nomba-api-reference/online-checkout
 |---|---|---|---|
 | `order` | object | Yes | The order object. See fields below. |
 | `tokenizeCard` | boolean | No | Set to `true` to save the customer's card for future charges. Returns a `tokenKey` in the webhook payload on successful payment. |
-| `meta` | object | No | Arbitrary key-value metadata attached to the order. Not used for payment processing. |
 
 ### `order` object fields
 
@@ -145,8 +144,8 @@ To create a checkout, send a [POST request](/nomba-api-reference/online-checkout
 | `amount` | string | **Yes** | The order amount as a string (e.g. `"10000.00"`). |
 | `currency` | string | **Yes** | ISO 4217 currency code. Use `"NGN"` for Nigerian checkout. For DRC accounts, use `"CDF"` or `"USD"` — `"NGN"` is not supported for DRC and will be rejected. |
 | `orderReference` | string | No | A unique identifier you assign to this order, up to 50 characters. If omitted, Nomba generates one. Reusing a reference is rejected with an order-already-exists error, so generate a fresh value per order. |
-| `callbackUrl` | string | No | The URL Nomba redirects the customer to after payment is completed or abandoned. Nomba appends the `orderReference` as a query parameter. Must be a valid HTTPS URL. |
-| `customerEmail` | string | No | Customer's email address. Nomba sends a payment receipt to this address on successful payment. Must be a valid email format. |
+| `callbackUrl` | string | **Yes** | The URL Nomba redirects the customer to after payment is completed or abandoned. Nomba appends the `orderReference` as a query parameter. Must be a valid HTTPS URL. |
+| `customerEmail` | string | **Yes** | Customer's email address. Nomba sends a payment receipt to this address on successful payment. Must be a valid email format. |
 | `customerId` | string | No | Your internal identifier for the customer. Stored on the order and returned in webhooks. |
 | `accountId` | string | No | The Nomba sub-account ID to credit for this order. If omitted, the authenticated parent account is credited. |
 | `splitRequest` | object | No | Split payment configuration. See [Split payment](#split-payment) section. |

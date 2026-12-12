@@ -25,6 +25,10 @@ Fetch account transactions within a specific timeframe. You can pass query param
   Number of results to return per page
 </ParamField>
 
+<ParamField query="cursor" type="string">
+  Pagination cursor for scrolling to the next page. Only use when returned by a previous request.
+</ParamField>
+
 <ParamField query="dateFrom" type="string">
   Start date for filtering transactions (ISO 8601 format)
 </ParamField>

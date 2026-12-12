@@ -32,7 +32,7 @@ description: "How to vend Airtime using this API"
   transaction on your system)
 </ParamField>
 
-<ParamField body="senderName" type="string" required>
+<ParamField body="senderName" type="string">
   The name of the person to be attached to this transaction
 </ParamField>
 
@@ -48,8 +48,26 @@ description: "How to vend Airtime using this API"
 
 <ResponseField name="data" type="object">
   <Expandable title="object" defaultOpen="true">
+    <ResponseField name="id" type="string" required>
+      Nomba's internal transaction ID
+    </ResponseField>
     <ResponseField name="amount" type="string" required>
       Amount
+    </ResponseField>
+    <ResponseField name="source" type="string">
+      The channel that initiated the transaction
+    </ResponseField>
+    <ResponseField name="sourceUserId" type="string">
+      Identifier of the user on the source channel, if applicable
+    </ResponseField>
+    <ResponseField name="customerBillerId" type="string">
+      The customer-facing identifier passed to the biller (e.g. the phone number topped up)
+    </ResponseField>
+    <ResponseField name="productId" type="string">
+      Identifier of the airtime/data product purchased
+    </ResponseField>
+    <ResponseField name="userId" type="string">
+      Identifier of the Nomba account that initiated the transaction
     </ResponseField>
     <ResponseField name="meta" type="object">
       <Expandable title="object" defaultOpen="false">

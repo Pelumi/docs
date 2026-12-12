@@ -54,6 +54,24 @@ description: "This describes the process of paying for electricity"
 
 <ResponseField name="data" type="object">
   <Expandable title="object" defaultOpen="true">
+    <ResponseField name="id" type="string" required>
+      Nomba's internal transaction ID
+    </ResponseField>
+    <ResponseField name="source" type="string">
+      The channel that initiated the transaction
+    </ResponseField>
+    <ResponseField name="sourceUserId" type="string">
+      Identifier of the user on the source channel, if applicable
+    </ResponseField>
+    <ResponseField name="customerBillerId" type="string">
+      The customer-facing identifier passed to the biller (e.g. the meter number)
+    </ResponseField>
+    <ResponseField name="productId" type="string">
+      Identifier of the biller product purchased
+    </ResponseField>
+    <ResponseField name="userId" type="string">
+      Identifier of the Nomba account that initiated the transaction
+    </ResponseField>
     <ResponseField name="amount" type="string" required>
       Amount
     </ResponseField>
