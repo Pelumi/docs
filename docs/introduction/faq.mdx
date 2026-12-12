@@ -1,0 +1,49 @@
+---
+title: 'Product FAQ'
+description: 'Direct answers to common questions about what Nomba supports'
+icon: 'circle-question'
+---
+
+<Note>
+  Looking for help with an API error or the sandbox instead? See the [developer FAQs](/support/faqs).
+</Note>
+
+<AccordionGroup>
+
+  <Accordion title="Does Nomba support recurring/subscription payments in Nigeria?" defaultOpen="true">
+    Yes, two ways: [card tokenization](/docs/products/accept-payment/recurring-payments/hosted-checkout/overview) (save a card at checkout, then charge it again later) and [Direct Debit](/docs/products/accept-payment/direct-debit) (a NIBSS e-mandate that lets you debit a customer's bank account on a recurring schedule).
+  </Accordion>
+
+  <Accordion title="What currencies and payment methods does Nomba Checkout support?">
+    Nigerian Naira (`NGN`) via card, bank transfer, Nomba QR, USSD, and Mobile Money; plus GBP/EUR via Pay by Bank, and DRC mobile money (M-Pesa, Airtel Money, Orange Money) in USD and CDF. See [Payment Methods](/docs/products/accept-payment/payment-methods) for which methods are available per region and currency.
+  </Accordion>
+
+  <Accordion title="Can I accept payments without a hosted checkout page?">
+    Yes. [Virtual Accounts](/docs/products/accept-payment/virtual-account) give each customer a dedicated Nigerian bank account number to receive transfers into, and [Direct Debit](/docs/products/accept-payment/direct-debit) and the Charge API collect funds without redirecting the customer to a Nomba-hosted page.
+  </Accordion>
+
+  <Accordion title="Does Nomba support cross-border payouts?">
+    Yes, through [Global Payout](/docs/products/global-payout/introduction): cross-border disbursement with FX conversion, bank and mobile money rails, and per-destination-country requirements fetched from the API.
+  </Accordion>
+
+  <Accordion title="Does Nomba support collecting payments in the DRC?">
+    Yes, through [Global Collections](/docs/products/global-collections/introduction) (direct mobile money inflow API) or through DRC Checkout flows, which support Mobile Money, Apple Pay, and International Card for USD/CDF collections.
+  </Accordion>
+
+  <Accordion title="Can I vend airtime, data, electricity, or cable TV through the API?">
+    Yes — see [Airtime & Data](/docs/products/airtime-and-data/vend-airtime) and [Bills](/docs/products/bills/pay-for-electricity) for electricity, cable TV, and betting-wallet top-ups.
+  </Accordion>
+
+  <Accordion title="Does Nomba support in-person/POS payments?">
+    Yes, through [Terminals](/docs/products/terminals/push-payment-request): assign terminals to your account and push payment requests to them via the API.
+  </Accordion>
+
+  <Accordion title="Can I test the API before creating an account?">
+    Yes. Transfer, Virtual Account, and Checkout can all be tested in the sandbox with no sign-up, no bearer token, and no `accountId` — see [Try the API](/docs/guides/try-the-api).
+  </Accordion>
+
+  <Accordion title="What languages/SDKs does Nomba provide?">
+    Official SDKs for [Node.js](https://www.npmjs.com/package/@nomba/node-sdk), [Python](https://github.com/NombaOSS/nomba-python-sdk) (`pip install nomba`), and [PHP](https://github.com/NombaOSS/nomba-php-sdk) (`composer require nomba/nomba-php-sdk`), plus an [MCP server](/developer-resources/ai-tools/mcp-server) and [agent skills](/developer-resources/ai-tools/agent-skills) for AI coding agents.
+  </Accordion>
+
+</AccordionGroup>

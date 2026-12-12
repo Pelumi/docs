@@ -21,7 +21,9 @@
           {
             "group": "Introduction",
             "pages": [
-              "docs/introduction/welcome-to-nomba"
+              "docs/introduction/welcome-to-nomba",
+              "docs/introduction/why-nomba",
+              "docs/introduction/faq"
             ]
           },
           {
