@@ -37,7 +37,7 @@ When you provide only the `transactionId`, the system automatically processes a 
 
 ### 2. Partial Refund
 
-To refund a portion of the transaction amount, include the `amount` parameter alongside the `transactionId`. The amount must be less than the original transaction amount.
+To refund a portion of the transaction amount, include the `amount` parameter alongside the `transactionId`. The amount must be less than the original transaction amount, and like all other amounts is in major currency units (e.g. `5000.00` for ₦5,000), not kobo or cents.
 
 ```json
 {
