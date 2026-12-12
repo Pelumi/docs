@@ -16,7 +16,7 @@ description: "This describes the process of paying for electricity"
 #### Request body
 
 <ParamField body="amount" type="integer" required>
-  Amount
+  Amount, in major currency units (Naira), e.g. `2000` for ₦2,000.
 </ParamField>
 
 <ParamField body="disco" type="string" required>
@@ -55,7 +55,7 @@ description: "This describes the process of paying for electricity"
 <ResponseField name="data" type="object">
   <Expandable title="object" defaultOpen="true">
     <ResponseField name="amount" type="string" required>
-      Amount
+      Amount, in major currency units (Naira).
     </ResponseField>
     <ResponseField name="meta" type="object">
       <Expandable title="object" defaultOpen="false">
