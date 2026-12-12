@@ -45,6 +45,7 @@ curl --request POST \
   "customerName": "Kolapo Adeoti",
   "customerAddress": "maryland Ikeja computer village",
   "customerAccountName": "Kolapo Adeoti",
+  "amount": 100.00,
   "frequency": "VARIABLE",
   "narration": "test e mandate response",
   "customerPhoneNumber": "08022222222",
@@ -58,16 +59,14 @@ curl --request POST \
 
 ```json expandable Response
 {
-    "code": "00",
-    "description": "SUCCESS",
+    "responseCode": "00",
+    "responseMessage": "SUCCESS",
     "data": {
         "mandateId": "c93e1e1b-85f5-461e-8b9b-74ee091d4aa4",
         "merchantReference": "12003074001",
-        "customerPhoneNumber": "08079914423",
+        "phoneNumber": "08079914423",
         "description": "Welcome to NIBSS e-mandate authentication service, a seamless and convenient authentication experience. Kindly proceed with a token payment of N50.00 into account number 9880218357 with Paystack-Titan Bank. This payment will trigger the  authentication of your mandate. Thank You"
-    },
-    "message": "SUCCESS",
-    "status": true
+    }
 }
 ```
 </CodeGroup>
@@ -78,6 +77,7 @@ The frequency field determines how often the customer’s account will be debite
 |----------------------|-----------------------------------------------------------------------------|
 | VARIABLE             | The debit amount is not fixed. The business specifies the amount each time. |
 | WEEKLY               | Debit occurs once every week.                                               |
+| EVERY_TWO_WEEKS      | Debit occurs once every two weeks.                                          |
 | MONTHLY              | Debit occurs once every month.                                              |
 | QUARTERLY            | Debit occurs once every three months.                                       |
 | EVERY_TWO_MONTHS     | Debit occurs once every two months.                                         |
@@ -118,7 +118,7 @@ curl --request GET \
         "mandateId": "e50b7835-502c-4cfe-8828-47657633d7a2",
         "customerAccountNumber": "8079914423",
         "mandateStatus": "Active",
-        "rejectionReason": null,
+        "rejectionComment": null,
         "mandateAdviceStatus": "Advice Sent"
     },
     "message": "SUCCESS",
@@ -174,10 +174,14 @@ curl --request POST \
 
 To get a single mandate created, send a GET request to this endpoint `/v1/direct-debits/<mandateId>`, you will pass the mandateID as path parameter.
 
+<Note>
+  `startDate` and `endDate` are returned as `[year, month, day, hour, minute]` arrays, not ISO strings, even though they're sent as ISO strings in the create-mandate request.
+</Note>
+
 <CodeGroup>
 ```bash Request
 curl --request GET \
-  --url http://api.nomba.com/v1/direct-debits/<mandateId> \
+  --url https://api.nomba.com/v1/direct-debits/<mandateId> \
   --header 'Authorization: Bearer <token>' \
   --header 'accountId: <accountId>' \
   --header 'Content-Type: application/json' \
@@ -288,35 +292,8 @@ curl --request PUT \
     "code": "00",
     "description": "SUCCESS",
     "data": {
-        "items": [
-          {
-              "status": "SUSPEND",
-              "customerAccountNumber": "085566772",
-              "customerAccountName": "Kolapo Ojo",
-              "bankCode": "057",
-              "amount": 100.0,
-              "customerName": "Kolapo Ojo",
-              "customerAddress": "maryland Ikeja computer village",
-              "customerEmail": "mobolajihabib@gmail.com",
-              "customerPhoneNumber": "08022342232",
-              "merchantReference": "12003074001",
-              "frequency": "VARIABLE",
-              "startDate": [
-                  2025,8,13,15,30
-              ],
-              "endDate": [
-                  2025,8,30,10,40
-              ],
-              "mandateAdviceStatus": "ADVICE_NOT_SENT",
-              "mandateId": "c93e1e1b-85f5-461e-8b9b-74ee091d4aa4"
-          }
-
-        ],
-        "page": 0,
-        "pageSize": 20,
-        "totalItems": 4,
-        "totalPages": 1,
-        "hasMore": false
+        "mandateId": "c93e1e1b-85f5-461e-8b9b-74ee091d4aa4",
+        "mandateStatus": "SUSPEND"
     },
     "message": "SUCCESS",
     "status": true
