@@ -104,8 +104,6 @@ To create a virtual account, please take note of the optional and required field
 
 - `accountName` (required): The name associated with the virtual account.
 
-- `currency` (required): Currency for the virtual account, e.g NGN.
-
 - `bvn` (optional): If not provided, the virtual account will inherit the BVN of the parent account. Only include this if you want to assign a different BVN.
 
 - `nin` (optional): The account holder's National Identification Number, exactly 11 digits. You can send it on its own instead of a `bvn`, or alongside `bvn` to record both. If you send neither, the virtual account inherits the BVN of the parent account as described above.
@@ -124,6 +122,10 @@ If a sender transfers an amount different from the expectedAmount:
 
 - `expiryDate` (optional): Sets how long the virtual account remains valid, this is useful if you intend to create a dynamic virtual account purposely for time-based transactions. If omitted, the virtual account functions as a static (permanent) account.
 
+- `restrictInflowToAccountName` (optional): When `true`, inflows whose sender name doesn't match the virtual account's `accountName` are rejected.
+
+- `callbackUrl` (optional): A webhook URL specific to this virtual account.
+
 To create a virtual account, send a [POST request](/nomba-api-reference/virtual-accounts/create-virtual-account) to this endpoint `/v1/accounts/virtual`.
 
 <CodeGroup>
@@ -136,10 +138,9 @@ curl --request POST \
   --data '{
     "accountRef": "1oWbJQQHLyQ************",
     "accountName": "Daniel Scorsese",
-    "currency": "NGN",
     "expiryDate": "2024-06-17 04:55:00",
     "bvn":"12345678901",
-    "expectedAmount": 5000.00,
+    "expectedAmount": 5000.00
   }'
 ```
 
