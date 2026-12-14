@@ -479,7 +479,7 @@ See [Transfer Test Scenarios](/docs/api-basics/testing/bank-transfer#transfer-te
 #### Request body
 
 <ParamField body="amount" type="number" required>
-  The amount to be transferred.
+  The amount to be transferred, in major currency units (Naira), e.g. `5000` for ₦5,000.
 </ParamField>
 
 <ParamField body="accountNumber" type="string" required>
@@ -524,7 +524,7 @@ See [Transfer Test Scenarios](/docs/api-basics/testing/bank-transfer#transfer-te
 </ResponseField>
 
 <ResponseField name="amount" type="number" required>
-  The transfer amount.
+  The transfer amount, in major currency units (Naira).
 </ResponseField>
 
 <ResponseField name="fee" type="number">

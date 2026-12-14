@@ -4,6 +4,10 @@ description: 'Learn about some terminologies used in this documentation'
 icon: book
 ---
 
+<Note>
+  **Amount denomination**: Unless an endpoint's reference explicitly states otherwise, `amount` fields across the Nomba API are in **major currency units** (e.g. Naira, not kobo; Dollars, not cents) and accept decimal values, for example `1000.00` for ₦1,000. The one documented exception is the POS terminal push-payment request, where `amount` is in the smallest currency unit (kobo) — see [Trigger a Payment](/docs/products/terminals/push-payment-request).
+</Note>
+
 <ParamField body="Business">
   An entity engaged in commercial, industrial, or professional activities.
 </ParamField>

@@ -121,7 +121,7 @@ Wallet transfers usually complete immediately. A `201` can still happen if the r
 #### Request body
 
 <ParamField body="amount" type="number" required>
-  The amount to be transferred.
+  The amount to be transferred, in major currency units (Naira), e.g. `5000` for ₦5,000.
 </ParamField>
 
 <ParamField body="receiverAccountId" type="string" required>
@@ -157,7 +157,7 @@ Wallet transfers usually complete immediately. A `201` can still happen if the r
   The transfer data.
   <Expandable title="object"  defaultOpen="true">
     <ResponseField name="amount" type="number" required>
-      The transfer amount.
+      The transfer amount, in major currency units (Naira).
     </ResponseField>
     <ResponseField name="meta" type="string" required>
       The transaction meta data.

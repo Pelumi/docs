@@ -30,7 +30,7 @@ In order to authorize the mandate, the customer will transfer an amount (N50) to
    It's important to note that the amount should be sent from the customer's account number that is being used for the mandate
 </Note>
 
-To create a direct debit mandate, send a [POST request](/nomba-api-reference/direct-debits/create-direct-debit) to this endpoint `/v1/direct-debits`.
+To create a direct debit mandate, send a [POST request](/nomba-api-reference/direct-debits/create-direct-debit) to this endpoint `/v1/direct-debits`. As with other endpoints, `amount` is in major currency units (Naira), e.g. `"110.00"` for ₦110, not kobo.
 
 <CodeGroup>
 ```bash expandable Request

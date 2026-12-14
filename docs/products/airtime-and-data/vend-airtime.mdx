@@ -16,7 +16,7 @@ description: "How to vend Airtime using this API"
 #### Request body
 
 <ParamField body="amount" type="integer" required>
-  Amount
+  Amount, in major currency units (Naira), e.g. `100` for ₦100.
 </ParamField>
 
 <ParamField body="phoneNumber" type="string" required>
@@ -49,7 +49,7 @@ description: "How to vend Airtime using this API"
 <ResponseField name="data" type="object">
   <Expandable title="object" defaultOpen="true">
     <ResponseField name="amount" type="string" required>
-      Amount
+      Amount, in major currency units (Naira).
     </ResponseField>
     <ResponseField name="meta" type="object">
       <Expandable title="object" defaultOpen="false">

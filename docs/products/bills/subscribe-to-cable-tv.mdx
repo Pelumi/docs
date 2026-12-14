@@ -23,7 +23,7 @@ description: "This describes the process of subscribing to a Cable TV network"
 </ParamField>
 
 <ParamField body="amount" type="integer">
-  The price of the plan. Required when `productId` is not sent; the plan is then chosen by this
+  The price of the plan, in major currency units (Naira), e.g. `6000` for ₦6,000. Required when `productId` is not sent; the plan is then chosen by this
   amount. If more than one plan costs this amount the request is rejected and nothing is charged
 </ParamField>
 
@@ -57,7 +57,7 @@ description: "This describes the process of subscribing to a Cable TV network"
 <ResponseField name="data" type="object">
   <Expandable title="object" defaultOpen="true">
     <ResponseField name="amount" type="string" required>
-      Amount
+      Amount, in major currency units (Naira).
     </ResponseField>
     <ResponseField name="meta" type="object">
       <Expandable title="object" defaultOpen="false">
