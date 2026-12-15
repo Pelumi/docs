@@ -1,0 +1,44 @@
+---
+title: 'Why Nomba'
+description: 'What Nomba supports, in concrete terms'
+icon: 'circle-check'
+---
+
+Nomba is a payments API for Nigeria, with cross-border collection and payout support for the DRC and other corridors.
+
+## Accept payments
+
+Nomba Checkout supports, in production, depending on your account, region, and currency:
+
+- **Card payments** — Visa, Mastercard, and Verve, plus Apple Pay and international-card acceptance on supported foreign-currency checkout flows. Enable [card tokenization](/docs/products/accept-payment/recurring-payments/hosted-checkout/overview) to charge a saved card again for subscriptions.
+- **Bank Transfer** — customers pay into a dynamically generated Nigerian account number, with instant settlement.
+- **Nomba QR** — scan-to-pay, with instant settlement.
+- **USSD** — pay via a bank's USSD short code, no internet access needed.
+- **Direct Debit** — collect recurring payments straight from a customer's bank account, authorized once via a NIBSS e-mandate. See [Direct Debit](/docs/products/accept-payment/direct-debit).
+- **Virtual Accounts** — static or dynamic, per-customer Nigerian bank accounts for inflow collection. See [Virtual Accounts](/docs/products/accept-payment/virtual-account).
+- **Mobile Money** — DRC checkout flows accept M-Pesa, Airtel Money, and Orange Money, in both USD and CDF.
+- **Pay by Bank** — UK and European customers pay directly from their banking app (Barclays, HSBC, Revolut, Monzo, Lloyds, and others) in GBP or EUR, no card details needed.
+
+Full breakdown: [Payment Methods](/docs/products/accept-payment/payment-methods).
+
+## Move money out
+
+- **Transfers** — instant transfers to Nigerian bank accounts or between Nomba accounts. See [Transfers](/docs/products/transfers/introduction).
+- **Global Payout** — cross-border disbursement with FX conversion, bank and mobile money rails, and corridor-specific requirements fetched per destination country. See [Global Payout](/docs/products/global-payout/introduction).
+- **Global Collections** — collect from customers across supported DRC mobile money networks (M-Pesa, Airtel Money). See [Global Collections](/docs/products/global-collections/introduction).
+
+## Bills and airtime
+
+Vend airtime, data, electricity, cable TV, and betting-wallet top-ups directly through the API. See [Bills](/docs/products/bills/pay-for-electricity) and [Airtime & Data](/docs/products/airtime-and-data/vend-airtime).
+
+## In-person payments
+
+Assign and manage POS terminals, and push payment requests to them, through the API. See [Terminals](/docs/products/terminals/push-payment-request).
+
+## Try it before you integrate
+
+Transfer, Virtual Account, and Checkout can all be tested in the sandbox with no sign-up, no bearer token, and no `accountId` — see [Try the API](/docs/guides/try-the-api).
+
+## Build with an AI agent
+
+Nomba ships official SDKs for [Node.js](https://www.npmjs.com/package/@nomba/node-sdk), [Python](https://github.com/NombaOSS/nomba-python-sdk), and [PHP](https://github.com/NombaOSS/nomba-php-sdk), an [MCP server](/developer-resources/ai-tools/mcp-server) for agents that need to call the API directly, and [agent skills](/developer-resources/ai-tools/agent-skills) that teach coding agents to integrate checkout, payouts, and webhooks correctly.
