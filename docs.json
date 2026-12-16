@@ -117,6 +117,14 @@
                 ]
               },
               {
+                "group": "Customers",
+                "icon": "users",
+                "pages": [
+                  "docs/products/customers/merchant-customers",
+                  "docs/products/customers/customer-accounts"
+                ]
+              },
+              {
                 "group": "Transfers",
                 "icon": "shuffle",
                 "pages": [
@@ -309,6 +317,22 @@
               "nomba-api-reference/virtual-accounts/update-a-virtual-account",
               "nomba-api-reference/virtual-accounts/expire-a-virtual-account",
               "nomba-api-reference/virtual-accounts/simulate-inflow"
+            ]
+          },
+          {
+            "group": "Customers",
+            "pages": [
+              "nomba-api-reference/customers/create-a-customer",
+              "nomba-api-reference/customers/list-customers",
+              "nomba-api-reference/customers/fetch-a-customer",
+              "nomba-api-reference/customers/update-a-customer",
+              "nomba-api-reference/customers/close-a-customer",
+              "nomba-api-reference/customers/submit-customer-kyc",
+              "nomba-api-reference/customers/fetch-customer-kyc",
+              "nomba-api-reference/customers/create-a-customer-account",
+              "nomba-api-reference/customers/fetch-customer-account-limits",
+              "nomba-api-reference/customers/set-customer-account-limits",
+              "nomba-api-reference/customers/remove-customer-account-limits"
             ]
           },
           {

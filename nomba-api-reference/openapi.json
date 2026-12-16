@@ -26,6 +26,9 @@
       "name": "Virtual Accounts"
     },
     {
+      "name": "Customers"
+    },
+    {
       "name": "Online Checkout"
     },
     {
@@ -20102,6 +20105,2423 @@
           }
         }
       }
+    },
+    "/v1/customers": {
+      "post": {
+        "description": "Create a merchant customer: a record of one of your own customers, which you can verify with KYC and give a customer account. Repeating a request with the same `customerReference` and details returns the existing customer.",
+        "operationId": "Create a customer",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "00",
+                      "description": "Response Code"
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "SUCCESS",
+                      "description": "Response description"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MerchantCustomer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "description",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "description": "The customer was created, or already existed with the same details.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "description": "The number of allowed requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "40"
+                }
+              },
+              "X-Rate-Limit-Remaining": {
+                "description": "The number of remaining requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "39"
+                }
+              },
+              "X-Rate-Limit-Window": {
+                "description": "The specified rate limit window",
+                "schema": {
+                  "type": "string",
+                  "example": "1s"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "[customerType: must be INDIVIDUAL or BUSINESS]",
+                    "value": {
+                      "code": "400",
+                      "description": "[customerType: must be INDIVIDUAL or BUSINESS]"
+                    }
+                  },
+                  "example2": {
+                    "summary": "customerName must be the customer's full name, with at least a first and last name and no more than 100 characters. It may only contain letters, spaces, hyphens, apostrophes and periods",
+                    "value": {
+                      "code": "400",
+                      "description": "customerName must be the customer's full name, with at least a first and last name and no more than 100 characters. It may only contain letters, spaces, hyphens, apostrophes and periods"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request did not pass validation, or the customer is not in a state that allows it."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                }
+              }
+            },
+            "description": "The access_token provided to access the resource is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The business has been restricted from Merchant Customers."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "customerReference was already used with different details",
+                    "value": {
+                      "code": "409",
+                      "description": "customerReference was already used with different details"
+                    }
+                  },
+                  "example2": {
+                    "summary": "customerReference belongs to a closed customer. Use a new reference",
+                    "value": {
+                      "code": "409",
+                      "description": "customerReference belongs to a closed customer. Use a new reference"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request conflicts with the customer's current state."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "The client has maxed out the number of calls within a time period on this resource."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Service is unavailable. Please try again",
+                    "value": {
+                      "code": "503",
+                      "description": "Service is unavailable. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "A service Nomba depends on did not answer. The request is safe to retry."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Create a customer",
+        "parameters": [
+          {
+            "description": "The parent accountId of the business.",
+            "in": "header",
+            "name": "accountId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "890022ce-bae0-45c1-9b9d-ee7872e6ca27"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Customers"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMerchantCustomerRequest"
+              }
+            }
+          },
+          "description": "The customer to create",
+          "required": true
+        }
+      },
+      "get": {
+        "description": "List your customers, newest first. Closed customers are not listed. Filter by `customerReference`, `email` or `phone` (exact matches), and page with `cursor`.",
+        "operationId": "List customers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "00",
+                      "description": "Response Code"
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "SUCCESS",
+                      "description": "Response description"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MerchantCustomerPage"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "description",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "description": "A page of customers.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "description": "The number of allowed requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "40"
+                }
+              },
+              "X-Rate-Limit-Remaining": {
+                "description": "The number of remaining requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "39"
+                }
+              },
+              "X-Rate-Limit-Window": {
+                "description": "The specified rate limit window",
+                "schema": {
+                  "type": "string",
+                  "example": "1s"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "cursor is invalid",
+                    "value": {
+                      "code": "400",
+                      "description": "cursor is invalid"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request did not pass validation, or the customer is not in a state that allows it."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                }
+              }
+            },
+            "description": "The access_token provided to access the resource is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The business has been restricted from Merchant Customers."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "The client has maxed out the number of calls within a time period on this resource."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Service is unavailable. Please try again",
+                    "value": {
+                      "code": "503",
+                      "description": "Service is unavailable. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "A service Nomba depends on did not answer. The request is safe to retry."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "List customers",
+        "parameters": [
+          {
+            "description": "The parent accountId of the business.",
+            "in": "header",
+            "name": "accountId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "890022ce-bae0-45c1-9b9d-ee7872e6ca27"
+            },
+            "required": true
+          },
+          {
+            "description": "Only the customer with this reference.",
+            "in": "query",
+            "name": "customerReference",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only customers with this email address.",
+            "in": "query",
+            "name": "email",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only customers with this phone number.",
+            "in": "query",
+            "name": "phone",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Customers per page. A value above 100 returns 100, and 0 or less returns the default of 20.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          },
+          {
+            "description": "The `cursor` from the previous page.",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Customers"
+        ]
+      }
+    },
+    "/v1/customers/{customerId}": {
+      "get": {
+        "description": "Fetch one customer, including its KYC level and customer account.",
+        "operationId": "Fetch a customer",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "00",
+                      "description": "Response Code"
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "SUCCESS",
+                      "description": "Response description"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MerchantCustomer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "description",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "description": "The customer.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "description": "The number of allowed requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "40"
+                }
+              },
+              "X-Rate-Limit-Remaining": {
+                "description": "The number of remaining requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "39"
+                }
+              },
+              "X-Rate-Limit-Window": {
+                "description": "The specified rate limit window",
+                "schema": {
+                  "type": "string",
+                  "example": "1s"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                }
+              }
+            },
+            "description": "The access_token provided to access the resource is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The business has been restricted from Merchant Customers."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordNotFoundError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Customer not found",
+                    "value": {
+                      "code": "404",
+                      "description": "Customer not found"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The customer does not exist for this business."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "The client has maxed out the number of calls within a time period on this resource."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Service is unavailable. Please try again",
+                    "value": {
+                      "code": "503",
+                      "description": "Service is unavailable. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "A service Nomba depends on did not answer. The request is safe to retry."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Fetch a customer",
+        "parameters": [
+          {
+            "description": "The parent accountId of the business.",
+            "in": "header",
+            "name": "accountId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "890022ce-bae0-45c1-9b9d-ee7872e6ca27"
+            },
+            "required": true
+          },
+          {
+            "description": "The `customerId` Nomba returned when the customer was created.",
+            "example": "3f6c1a52-8b0e-4f7a-9d21-6a4be0c7d915",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Customers"
+        ]
+      },
+      "patch": {
+        "description": "Change a customer's email address or phone number. The name, type and verified IDs can't be changed.",
+        "operationId": "Update a customer",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "00",
+                      "description": "Response Code"
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "SUCCESS",
+                      "description": "Response description"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MerchantCustomer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "description",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "description": "The updated customer.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "description": "The number of allowed requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "40"
+                }
+              },
+              "X-Rate-Limit-Remaining": {
+                "description": "The number of remaining requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "39"
+                }
+              },
+              "X-Rate-Limit-Window": {
+                "description": "The specified rate limit window",
+                "schema": {
+                  "type": "string",
+                  "example": "1s"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Request body is required",
+                    "value": {
+                      "code": "400",
+                      "description": "Request body is required"
+                    }
+                  },
+                  "example2": {
+                    "summary": "Customer is closing or closed",
+                    "value": {
+                      "code": "400",
+                      "description": "Customer is closing or closed"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request did not pass validation, or the customer is not in a state that allows it."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                }
+              }
+            },
+            "description": "The access_token provided to access the resource is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The business has been restricted from Merchant Customers."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordNotFoundError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Customer not found",
+                    "value": {
+                      "code": "404",
+                      "description": "Customer not found"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The customer does not exist for this business."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "The client has maxed out the number of calls within a time period on this resource."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Service is unavailable. Please try again",
+                    "value": {
+                      "code": "503",
+                      "description": "Service is unavailable. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "A service Nomba depends on did not answer. The request is safe to retry."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Update a customer",
+        "parameters": [
+          {
+            "description": "The parent accountId of the business.",
+            "in": "header",
+            "name": "accountId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "890022ce-bae0-45c1-9b9d-ee7872e6ca27"
+            },
+            "required": true
+          },
+          {
+            "description": "The `customerId` Nomba returned when the customer was created.",
+            "example": "3f6c1a52-8b0e-4f7a-9d21-6a4be0c7d915",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Customers"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMerchantCustomerRequest"
+              }
+            }
+          },
+          "description": "The contact details to change",
+          "required": true
+        }
+      },
+      "delete": {
+        "description": "Close a customer for good. Its virtual accounts are expired, and its customer account, if any, is closed. A customer account with a balance can't be closed: move the money out first. Repeating a close is safe.",
+        "operationId": "Close a customer",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "00",
+                      "description": "Response Code"
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "SUCCESS",
+                      "description": "Response description"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MerchantCustomer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "description",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "description": "The closed customer, with `expiredVirtualAccountCount`.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "description": "The number of allowed requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "40"
+                }
+              },
+              "X-Rate-Limit-Remaining": {
+                "description": "The number of remaining requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "39"
+                }
+              },
+              "X-Rate-Limit-Window": {
+                "description": "The specified rate limit window",
+                "schema": {
+                  "type": "string",
+                  "example": "1s"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "The customer account still has a balance",
+                    "value": {
+                      "code": "400",
+                      "description": "The customer can't be closed: the customer account still has a balance"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request did not pass validation, or the customer is not in a state that allows it."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                }
+              }
+            },
+            "description": "The access_token provided to access the resource is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The business has been restricted from Merchant Customers."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordNotFoundError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Customer not found",
+                    "value": {
+                      "code": "404",
+                      "description": "Customer not found"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The customer does not exist for this business."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Another change to this customer is in progress. Please try again",
+                    "value": {
+                      "code": "409",
+                      "description": "Another change to this customer is in progress. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request conflicts with the customer's current state."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "The client has maxed out the number of calls within a time period on this resource."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Service is unavailable. Please try again",
+                    "value": {
+                      "code": "503",
+                      "description": "Service is unavailable. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "A service Nomba depends on did not answer. The request is safe to retry."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Close a customer",
+        "parameters": [
+          {
+            "description": "The parent accountId of the business.",
+            "in": "header",
+            "name": "accountId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "890022ce-bae0-45c1-9b9d-ee7872e6ca27"
+            },
+            "required": true
+          },
+          {
+            "description": "The `customerId` Nomba returned when the customer was created.",
+            "example": "3f6c1a52-8b0e-4f7a-9d21-6a4be0c7d915",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Customers"
+        ]
+      }
+    },
+    "/v1/customers/{customerId}/kyc": {
+      "post": {
+        "description": "Verify the customer's BVN, NIN or both against `customerName` and `dateOfBirth`. The check runs while you wait. A verified BVN gives `LEVEL_ONE`; a verified BVN and NIN give `LEVEL_TWO`; a NIN alone stays on `LEVEL_ZERO` until the BVN passes. A verification fee is charged on your account for each ID lookup that answers, found or not, and shows as `charge` on the submission. A verified ID is kept even when the other fails, so it isn't sent or charged again.",
+        "operationId": "Submit customer KYC",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "00",
+                      "description": "Response Code"
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "SUCCESS",
+                      "description": "Response description"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MerchantCustomerKycResult"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "description",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "description": "The KYC result. Check each submission's `status`: a failed check still returns 200.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "description": "The number of allowed requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "40"
+                }
+              },
+              "X-Rate-Limit-Remaining": {
+                "description": "The number of remaining requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "39"
+                }
+              },
+              "X-Rate-Limit-Window": {
+                "description": "The specified rate limit window",
+                "schema": {
+                  "type": "string",
+                  "example": "1s"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Send bvn, nin or both",
+                    "value": {
+                      "code": "400",
+                      "description": "Send bvn, nin or both"
+                    }
+                  },
+                  "example2": {
+                    "summary": "[dateOfBirth: dateOfBirth must be in the format yyyy-MM-dd]",
+                    "value": {
+                      "code": "400",
+                      "description": "[dateOfBirth: dateOfBirth must be in the format yyyy-MM-dd]"
+                    }
+                  },
+                  "example3": {
+                    "summary": "[bvn: bvn must be 11 digits]",
+                    "value": {
+                      "code": "400",
+                      "description": "[bvn: bvn must be 11 digits]"
+                    }
+                  },
+                  "example4": {
+                    "summary": "A BVN, NIN or date of birth can't be changed once it has been verified",
+                    "value": {
+                      "code": "400",
+                      "description": "A BVN, NIN or date of birth can't be changed once it has been verified"
+                    }
+                  },
+                  "example5": {
+                    "summary": "Customer is closing or closed",
+                    "value": {
+                      "code": "400",
+                      "description": "Customer is closing or closed"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request did not pass validation, or the customer is not in a state that allows it."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                }
+              }
+            },
+            "description": "The access_token provided to access the resource is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The business has been restricted from Merchant Customers."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordNotFoundError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Customer not found",
+                    "value": {
+                      "code": "404",
+                      "description": "Customer not found"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The customer does not exist for this business."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "bvn is already used by another customer",
+                    "value": {
+                      "code": "409",
+                      "description": "bvn is already used by another customer"
+                    }
+                  },
+                  "example2": {
+                    "summary": "nin is already used by another customer",
+                    "value": {
+                      "code": "409",
+                      "description": "nin is already used by another customer"
+                    }
+                  },
+                  "example3": {
+                    "summary": "A KYC submission is already running for this customer",
+                    "value": {
+                      "code": "409",
+                      "description": "A KYC submission is already running for this customer"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request conflicts with the customer's current state."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "The client has maxed out the number of calls within a time period on this resource."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Service is unavailable. Please try again",
+                    "value": {
+                      "code": "503",
+                      "description": "Service is unavailable. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "A service Nomba depends on did not answer. The request is safe to retry."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Submit customer KYC",
+        "parameters": [
+          {
+            "description": "The parent accountId of the business.",
+            "in": "header",
+            "name": "accountId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "890022ce-bae0-45c1-9b9d-ee7872e6ca27"
+            },
+            "required": true
+          },
+          {
+            "description": "The `customerId` Nomba returned when the customer was created.",
+            "example": "3f6c1a52-8b0e-4f7a-9d21-6a4be0c7d915",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Customers"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitMerchantCustomerKycRequest"
+              }
+            }
+          },
+          "description": "The IDs to verify",
+          "required": true
+        }
+      },
+      "get": {
+        "description": "Fetch the customer's KYC level and every ID check made for it, with any verification fees.",
+        "operationId": "Fetch customer KYC",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "00",
+                      "description": "Response Code"
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "SUCCESS",
+                      "description": "Response description"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MerchantCustomerKycHistory"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "description",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "description": "The customer's KYC history.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "description": "The number of allowed requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "40"
+                }
+              },
+              "X-Rate-Limit-Remaining": {
+                "description": "The number of remaining requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "39"
+                }
+              },
+              "X-Rate-Limit-Window": {
+                "description": "The specified rate limit window",
+                "schema": {
+                  "type": "string",
+                  "example": "1s"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                }
+              }
+            },
+            "description": "The access_token provided to access the resource is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The business has been restricted from Merchant Customers."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordNotFoundError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Customer not found",
+                    "value": {
+                      "code": "404",
+                      "description": "Customer not found"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The customer does not exist for this business."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "The client has maxed out the number of calls within a time period on this resource."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Service is unavailable. Please try again",
+                    "value": {
+                      "code": "503",
+                      "description": "Service is unavailable. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "A service Nomba depends on did not answer. The request is safe to retry."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Fetch customer KYC",
+        "parameters": [
+          {
+            "description": "The parent accountId of the business.",
+            "in": "header",
+            "name": "accountId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "890022ce-bae0-45c1-9b9d-ee7872e6ca27"
+            },
+            "required": true
+          },
+          {
+            "description": "The `customerId` Nomba returned when the customer was created.",
+            "example": "3f6c1a52-8b0e-4f7a-9d21-6a4be0c7d915",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Customers"
+        ]
+      }
+    },
+    "/v1/customers/{customerId}/wallet": {
+      "post": {
+        "description": "Create the customer's customer account: a sub-account of your business, returned as `customerAccountId`. The customer must be `ACTIVE` and on KYC `LEVEL_TWO`, and your business must be enabled for Customer Accounts. The account is active once created. Repeating the call returns the same account. Creating one counts towards your Customer Accounts tier limits.",
+        "operationId": "Create a customer account",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "00",
+                      "description": "Response Code"
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "SUCCESS",
+                      "description": "Response description"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MerchantCustomer"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "description",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "description": "The customer, with `customerAccountId` and `accountName`.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "description": "The number of allowed requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "40"
+                }
+              },
+              "X-Rate-Limit-Remaining": {
+                "description": "The number of remaining requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "39"
+                }
+              },
+              "X-Rate-Limit-Window": {
+                "description": "The specified rate limit window",
+                "schema": {
+                  "type": "string",
+                  "example": "1s"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Customer must be on KYC Level 2 to have a wallet",
+                    "value": {
+                      "code": "400",
+                      "description": "Customer must be on KYC Level 2 to have a wallet"
+                    }
+                  },
+                  "example2": {
+                    "summary": "Customer is closing or closed",
+                    "value": {
+                      "code": "400",
+                      "description": "Customer is closing or closed"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request did not pass validation, or the customer is not in a state that allows it."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                }
+              }
+            },
+            "description": "The access_token provided to access the resource is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Customer Accounts isn't available for your account.",
+                    "value": {
+                      "code": "403",
+                      "description": "Customer Accounts isn't available for your account."
+                    }
+                  },
+                  "example2": {
+                    "summary": "Access denied. Your account is not enabled for Customer Accounts. Please request access from your Nomba dashboard.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account is not enabled for Customer Accounts. Please request access from your Nomba dashboard."
+                    }
+                  },
+                  "example3": {
+                    "summary": "Access denied. Your account is not enabled for Customer Accounts. Please contact your account manager to request access.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account is not enabled for Customer Accounts. Please contact your account manager to request access."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The business is not enabled for Customer Accounts."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordNotFoundError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Customer not found",
+                    "value": {
+                      "code": "404",
+                      "description": "Customer not found"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The customer does not exist for this business."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Another change to this customer is in progress. Please try again",
+                    "value": {
+                      "code": "409",
+                      "description": "Another change to this customer is in progress. Please try again"
+                    }
+                  },
+                  "example2": {
+                    "summary": "Other customer accounts are being created. Please try again",
+                    "value": {
+                      "code": "409",
+                      "description": "Other customer accounts are being created. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request conflicts with the customer's current state."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAccountCountLimitError"
+                }
+              }
+            },
+            "description": "A Customer Accounts tier count limit was reached."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "The client has maxed out the number of calls within a time period on this resource."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Service is unavailable. Please try again",
+                    "value": {
+                      "code": "503",
+                      "description": "Service is unavailable. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "A service Nomba depends on did not answer. The request is safe to retry."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Create a customer account",
+        "parameters": [
+          {
+            "description": "The parent accountId of the business.",
+            "in": "header",
+            "name": "accountId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "890022ce-bae0-45c1-9b9d-ee7872e6ca27"
+            },
+            "required": true
+          },
+          {
+            "description": "The `customerId` Nomba returned when the customer was created.",
+            "example": "3f6c1a52-8b0e-4f7a-9d21-6a4be0c7d915",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Customers"
+        ]
+      }
+    },
+    "/v1/customers/{customerId}/wallet/limits": {
+      "get": {
+        "description": "Fetch the limits on a customer account for both products, `TRANSFER` and `VAS`, with your business's own limits for each.",
+        "operationId": "Fetch customer account limits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "00",
+                      "description": "Response Code"
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "SUCCESS",
+                      "description": "Response description"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CustomerAccountLimit"
+                      }
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "description",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "description": "The limits for TRANSFER and VAS.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "description": "The number of allowed requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "40"
+                }
+              },
+              "X-Rate-Limit-Remaining": {
+                "description": "The number of remaining requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "39"
+                }
+              },
+              "X-Rate-Limit-Window": {
+                "description": "The specified rate limit window",
+                "schema": {
+                  "type": "string",
+                  "example": "1s"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                }
+              }
+            },
+            "description": "The access_token provided to access the resource is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Access denied. Your account is not enabled for Customer Accounts. Please request access from your Nomba dashboard.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account is not enabled for Customer Accounts. Please request access from your Nomba dashboard."
+                    }
+                  },
+                  "example2": {
+                    "summary": "Access denied. Your account is not enabled for Customer Accounts. Please contact your account manager to request access.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account is not enabled for Customer Accounts. Please contact your account manager to request access."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The business is not enabled for Customer Accounts."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordNotFoundError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Customer not found",
+                    "value": {
+                      "code": "404",
+                      "description": "Customer not found"
+                    }
+                  },
+                  "example2": {
+                    "summary": "The customer has no customer account",
+                    "value": {
+                      "code": "404",
+                      "description": "The customer has no customer account"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The customer does not exist, or has no customer account."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "The client has maxed out the number of calls within a time period on this resource."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Service is unavailable. Please try again",
+                    "value": {
+                      "code": "503",
+                      "description": "Service is unavailable. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "A service Nomba depends on did not answer. The request is safe to retry."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Fetch customer account limits",
+        "parameters": [
+          {
+            "description": "The parent accountId of the business.",
+            "in": "header",
+            "name": "accountId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "890022ce-bae0-45c1-9b9d-ee7872e6ca27"
+            },
+            "required": true
+          },
+          {
+            "description": "The `customerId` Nomba returned when the customer was created.",
+            "example": "3f6c1a52-8b0e-4f7a-9d21-6a4be0c7d915",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "tags": [
+          "Customers"
+        ]
+      }
+    },
+    "/v1/customers/{customerId}/wallet/limits/{product}": {
+      "put": {
+        "description": "Set the limits for one product on a customer account. The body replaces what was set before: a limit left out is no limit. No value can be above your business's own limit for the product. Lowering a limit applies at once; raising one (including removing it, or turning the product back on) takes effect 24 hours later, and until then the lower value applies.",
+        "operationId": "Set customer account limits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "00",
+                      "description": "Response Code"
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "SUCCESS",
+                      "description": "Response description"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerAccountLimit"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "description",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "description": "The limits now set and in force.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "description": "The number of allowed requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "40"
+                }
+              },
+              "X-Rate-Limit-Remaining": {
+                "description": "The number of remaining requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "39"
+                }
+              },
+              "X-Rate-Limit-Window": {
+                "description": "The specified rate limit window",
+                "schema": {
+                  "type": "string",
+                  "example": "1s"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "product must be TRANSFER or VAS",
+                    "value": {
+                      "code": "400",
+                      "description": "product must be TRANSFER or VAS"
+                    }
+                  },
+                  "example2": {
+                    "summary": "[Request body can not be empty for this request]",
+                    "value": {
+                      "code": "400",
+                      "description": "[Request body can not be empty for this request]"
+                    }
+                  },
+                  "example3": {
+                    "summary": "dailyLimit can't be above your business's limit of 5000000.00",
+                    "value": {
+                      "code": "400",
+                      "description": "dailyLimit can't be above your business's limit of 5000000.00"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request did not pass validation, or the customer is not in a state that allows it."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                }
+              }
+            },
+            "description": "The access_token provided to access the resource is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Access denied. Your account is not enabled for Customer Accounts. Please request access from your Nomba dashboard.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account is not enabled for Customer Accounts. Please request access from your Nomba dashboard."
+                    }
+                  },
+                  "example2": {
+                    "summary": "Access denied. Your account is not enabled for Customer Accounts. Please contact your account manager to request access.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account is not enabled for Customer Accounts. Please contact your account manager to request access."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The business is not enabled for Customer Accounts."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordNotFoundError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Customer not found",
+                    "value": {
+                      "code": "404",
+                      "description": "Customer not found"
+                    }
+                  },
+                  "example2": {
+                    "summary": "The customer has no customer account",
+                    "value": {
+                      "code": "404",
+                      "description": "The customer has no customer account"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The customer does not exist, or has no customer account."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "The client has maxed out the number of calls within a time period on this resource."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Service is unavailable. Please try again",
+                    "value": {
+                      "code": "503",
+                      "description": "Service is unavailable. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "A service Nomba depends on did not answer. The request is safe to retry."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Set customer account limits",
+        "parameters": [
+          {
+            "description": "The parent accountId of the business.",
+            "in": "header",
+            "name": "accountId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "890022ce-bae0-45c1-9b9d-ee7872e6ca27"
+            },
+            "required": true
+          },
+          {
+            "description": "The `customerId` Nomba returned when the customer was created.",
+            "example": "3f6c1a52-8b0e-4f7a-9d21-6a4be0c7d915",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The product the limits apply to: `TRANSFER` (bank and wallet transfers) or `VAS` (airtime, data and bill payments).",
+            "example": "TRANSFER",
+            "in": "path",
+            "name": "product",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TRANSFER",
+                "VAS"
+              ]
+            }
+          }
+        ],
+        "tags": [
+          "Customers"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerAccountLimits"
+              }
+            }
+          },
+          "description": "The limits to set",
+          "required": true
+        }
+      },
+      "delete": {
+        "description": "Remove the limits you set for one product, so only your business's limits apply. Removing a limit raises it, so it takes effect 24 hours later when limits are in force; `data` then shows the pending change. When no limit is in force, they are removed at once and `data` is left out.",
+        "operationId": "Remove customer account limits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "00",
+                      "description": "Response Code"
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "SUCCESS",
+                      "description": "Response description"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CustomerAccountLimit"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "description"
+                  ]
+                }
+              }
+            },
+            "description": "The limits were removed, or their removal is pending.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "description": "The number of allowed requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "40"
+                }
+              },
+              "X-Rate-Limit-Remaining": {
+                "description": "The number of remaining requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "39"
+                }
+              },
+              "X-Rate-Limit-Window": {
+                "description": "The specified rate limit window",
+                "schema": {
+                  "type": "string",
+                  "example": "1s"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "product must be TRANSFER or VAS",
+                    "value": {
+                      "code": "400",
+                      "description": "product must be TRANSFER or VAS"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The request did not pass validation, or the customer is not in a state that allows it."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                }
+              }
+            },
+            "description": "The access_token provided to access the resource is missing or invalid."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizationError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Access denied. Your account is not enabled for Customer Accounts. Please request access from your Nomba dashboard.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account is not enabled for Customer Accounts. Please request access from your Nomba dashboard."
+                    }
+                  },
+                  "example2": {
+                    "summary": "Access denied. Your account is not enabled for Customer Accounts. Please contact your account manager to request access.",
+                    "value": {
+                      "code": "403",
+                      "description": "Access denied. Your account is not enabled for Customer Accounts. Please contact your account manager to request access."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The business is not enabled for Customer Accounts."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordNotFoundError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Customer not found",
+                    "value": {
+                      "code": "404",
+                      "description": "Customer not found"
+                    }
+                  },
+                  "example2": {
+                    "summary": "The customer has no customer account",
+                    "value": {
+                      "code": "404",
+                      "description": "The customer has no customer account"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The customer does not exist, or has no customer account."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "The client has maxed out the number of calls within a time period on this resource."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Service is unavailable. Please try again",
+                    "value": {
+                      "code": "503",
+                      "description": "Service is unavailable. Please try again"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "A service Nomba depends on did not answer. The request is safe to retry."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Remove customer account limits",
+        "parameters": [
+          {
+            "description": "The parent accountId of the business.",
+            "in": "header",
+            "name": "accountId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "890022ce-bae0-45c1-9b9d-ee7872e6ca27"
+            },
+            "required": true
+          },
+          {
+            "description": "The `customerId` Nomba returned when the customer was created.",
+            "example": "3f6c1a52-8b0e-4f7a-9d21-6a4be0c7d915",
+            "in": "path",
+            "name": "customerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The product the limits apply to: `TRANSFER` (bank and wallet transfers) or `VAS` (airtime, data and bill payments).",
+            "example": "TRANSFER",
+            "in": "path",
+            "name": "product",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TRANSFER",
+                "VAS"
+              ]
+            }
+          }
+        ],
+        "tags": [
+          "Customers"
+        ]
+      }
     }
   },
   "components": {
@@ -22069,12 +24489,17 @@
             "format": "uri",
             "description": "URL to receive `payment_success` and `payment_failed` webhook events for inflows into this virtual account. Optional.",
             "example": "https://merchant.example.com/webhooks/nomba"
+          },
+          "merchantCustomerRef": {
+            "type": "string",
+            "description": "The `customerReference` of one of your merchant customers. The virtual account is then named `<your business prefix>/<customer name>` from the customer's `customerName`, and `accountName` is not needed (if sent, it must still be a valid name, but the customer's name is used). The customer must be `ACTIVE` and on KYC `LEVEL_ONE` or above. A virtual account named after a customer can't be renamed. Required when your business is set to name every new virtual account after a customer; optional otherwise.",
+            "example": "cust-000123"
           }
         },
         "required": [
-          "accountRef",
-          "accountName"
-        ]
+          "accountRef"
+        ],
+        "description": "`accountName` is required unless `merchantCustomerRef` is sent."
       },
       "CreateVirtualAccountResponse": {
         "type": "object",
@@ -25137,6 +27562,552 @@
           "success",
           "message"
         ]
+      },
+      "ConflictError": {
+        "type": "object",
+        "description": "Conflict error response.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "API error code.",
+            "example": "409"
+          },
+          "description": {
+            "type": "string",
+            "description": "Additional details about the error.",
+            "example": "Conflict"
+          }
+        }
+      },
+      "ServiceUnavailableError": {
+        "type": "object",
+        "description": "Service-unavailable error response.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "API error code.",
+            "example": "503"
+          },
+          "description": {
+            "type": "string",
+            "description": "Additional details about the error.",
+            "example": "Service is unavailable. Please try again"
+          }
+        }
+      },
+      "CustomerAccountCountLimitError": {
+        "type": "object",
+        "description": "Returned when creating a customer account would go over a count limit of the business's Customer Accounts tier.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "API error code.",
+            "example": "422"
+          },
+          "description": {
+            "type": "string",
+            "description": "What limit was reached.",
+            "example": "Limit of 50 active customer accounts on the Starter tier reached."
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "errorCode": {
+                "type": "string",
+                "description": "`customer_account_limit_exceeded` (active customer accounts) or `customer_account_daily_limit_exceeded` (new customer accounts per day, which resets at midnight Lagos time).",
+                "example": "customer_account_limit_exceeded",
+                "enum": [
+                  "customer_account_limit_exceeded",
+                  "customer_account_daily_limit_exceeded"
+                ]
+              },
+              "product": {
+                "type": "string",
+                "description": "What is counted.",
+                "example": "customer_accounts"
+              },
+              "tier": {
+                "type": "string",
+                "description": "The business's tier for Customer Accounts.",
+                "example": "STARTER"
+              },
+              "limit": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The limit on that tier.",
+                "example": 50
+              },
+              "used": {
+                "type": "integer",
+                "format": "int64",
+                "description": "How many are already used.",
+                "example": 50
+              }
+            }
+          }
+        }
+      },
+      "CreateMerchantCustomerRequest": {
+        "type": "object",
+        "properties": {
+          "customerReference": {
+            "type": "string",
+            "description": "Your own unique reference for the customer. It stays with that customer for good: repeating a create with the same reference and the same details returns the existing customer, so retries are safe. Different details, or the reference of a closed customer, are refused with 409.",
+            "example": "cust-000123"
+          },
+          "customerName": {
+            "type": "string",
+            "description": "The customer's full name: at least a first and last name, at most 100 characters, and only letters, spaces, hyphens, apostrophes and periods. KYC checks the BVN and NIN against this name, and it can't be changed later.",
+            "example": "Adaeze Okafor"
+          },
+          "email": {
+            "type": "string",
+            "description": "The customer's email address. Kept as contact details only.",
+            "example": "adaeze.okafor@example.com",
+            "format": "email"
+          },
+          "phone": {
+            "type": "string",
+            "description": "The customer's phone number. Kept as contact details only.",
+            "example": "08031234567"
+          },
+          "customerType": {
+            "type": "string",
+            "description": "Who the customer is.",
+            "example": "INDIVIDUAL",
+            "enum": [
+              "INDIVIDUAL",
+              "BUSINESS"
+            ]
+          }
+        },
+        "required": [
+          "customerReference",
+          "customerName",
+          "email",
+          "phone",
+          "customerType"
+        ]
+      },
+      "UpdateMerchantCustomerRequest": {
+        "type": "object",
+        "description": "Only the contact details can be changed. Send the fields to change; a field left out is kept, and an empty value clears it.",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The customer's new email address.",
+            "example": "adaeze.o@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "description": "The customer's new phone number.",
+            "example": "08039876543"
+          }
+        }
+      },
+      "SubmitMerchantCustomerKycRequest": {
+        "type": "object",
+        "description": "Send the BVN, the NIN or both. An ID already verified for this customer can be left out, and is never looked up or charged again.",
+        "properties": {
+          "dateOfBirth": {
+            "type": "string",
+            "description": "The customer's date of birth, in the format `yyyy-MM-dd`. It must match the ID records.",
+            "example": "1990-04-17",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "bvn": {
+            "type": "string",
+            "description": "The customer's 11-digit Bank Verification Number.",
+            "example": "22212345678",
+            "pattern": "^\\d{11}$",
+            "minLength": 11,
+            "maxLength": 11
+          },
+          "nin": {
+            "type": "string",
+            "description": "The customer's 11-digit National Identification Number.",
+            "example": "12345678901",
+            "pattern": "^\\d{11}$",
+            "minLength": 11,
+            "maxLength": 11
+          }
+        },
+        "required": [
+          "dateOfBirth"
+        ]
+      },
+      "MerchantCustomer": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "description": "Nomba's id for the customer. Use it in the other customer endpoints.",
+            "example": "3f6c1a52-8b0e-4f7a-9d21-6a4be0c7d915"
+          },
+          "customerAccountId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The customer account, once created: a sub-account of your business. Use it as the `subAccountId` for virtual accounts, transfers, bills, balance and transactions. `null` until the customer account is created.",
+            "example": "a91d6f0e-2c4b-4e7d-8f35-1b9c0e6d2a47"
+          },
+          "customerReference": {
+            "type": "string",
+            "description": "Your reference for the customer.",
+            "example": "cust-000123"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "The customer's email address. `null` when cleared.",
+            "example": "adaeze.okafor@example.com"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "The customer's phone number. `null` when cleared.",
+            "example": "08031234567"
+          },
+          "customerName": {
+            "type": "string",
+            "description": "The customer's full name.",
+            "example": "Adaeze Okafor"
+          },
+          "customerType": {
+            "type": "string",
+            "description": "`INDIVIDUAL` or `BUSINESS`.",
+            "example": "INDIVIDUAL"
+          },
+          "accountName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name on the customer account. `null` until it is created.",
+            "example": "Acme Ltd/Adaeze Okafor"
+          },
+          "bvn": {
+            "type": "string",
+            "nullable": true,
+            "description": "The verified BVN; `null` until it passes KYC.",
+            "example": "22212345678"
+          },
+          "nin": {
+            "type": "string",
+            "nullable": true,
+            "description": "The verified NIN; `null` until it passes KYC.",
+            "example": "12345678901"
+          },
+          "kycLevel": {
+            "type": "string",
+            "description": "`LEVEL_ZERO` until the BVN passes, `LEVEL_ONE` with a verified BVN, `LEVEL_TWO` with a verified BVN and NIN.",
+            "example": "LEVEL_TWO",
+            "enum": [
+              "LEVEL_ZERO",
+              "LEVEL_ONE",
+              "LEVEL_TWO"
+            ]
+          },
+          "validationStatus": {
+            "type": "string",
+            "description": "The result of the latest KYC request.",
+            "example": "VALIDATED",
+            "enum": [
+              "PENDING",
+              "VALIDATED",
+              "FAILED"
+            ]
+          },
+          "failureCode": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why the latest KYC request failed; `null` unless it failed. See `failureCode` on a KYC submission for the values."
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "A readable explanation of `failureCode`. `null` unless the latest KYC request failed."
+          },
+          "lifecycleStatus": {
+            "type": "string",
+            "description": "`ACTIVE`, `CLOSING` while a close is in progress, or `CLOSED`.",
+            "example": "ACTIVE",
+            "enum": [
+              "ACTIVE",
+              "CLOSING",
+              "CLOSED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the customer was created.",
+            "example": "2026-12-10T09:15:22.481203"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the customer was last changed.",
+            "example": "2026-12-10T09:21:47.902114"
+          },
+          "closedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "When the customer was closed. `null` until then."
+          },
+          "expiredVirtualAccountCount": {
+            "type": "integer",
+            "description": "Only on the close response: how many of the customer's virtual accounts the close expired.",
+            "example": 2
+          }
+        }
+      },
+      "MerchantCustomerPage": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MerchantCustomer"
+            }
+          },
+          "cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass it as `cursor` to get the next page. `null` on the last page.",
+            "example": "MjAyNi0xMi0xMFQwOToxNToyMnwzZjZjMWE1Mg"
+          }
+        }
+      },
+      "MerchantCustomerKycCharge": {
+        "type": "object",
+        "description": "The verification fee for one ID lookup. A lookup is charged when it answers, whether the ID was found or not.",
+        "properties": {
+          "chargeRef": {
+            "type": "string",
+            "description": "The charge reference: `kyc:` followed by the `submissionRef`.",
+            "example": "kyc:6a0d2f3e-91b4-4c7e-8a5d-2e3f4a5b6c7d"
+          },
+          "lookupOutcome": {
+            "type": "string",
+            "description": "What the lookup answered.",
+            "example": "FOUND",
+            "enum": [
+              "FOUND",
+              "NOT_FOUND"
+            ]
+          },
+          "amount": {
+            "type": "string",
+            "description": "The fee charged, with two decimal places.",
+            "example": "700.00"
+          },
+          "currency": {
+            "type": "string",
+            "description": "The fee currency.",
+            "example": "NGN"
+          },
+          "status": {
+            "type": "string",
+            "description": "Whether the fee was taken.",
+            "example": "CHARGED",
+            "enum": [
+              "PENDING",
+              "CHARGED",
+              "NOT_CHARGED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the charge was created.",
+            "example": "2026-12-10T09:21:45.310587"
+          },
+          "chargedAt": {
+            "type": "string",
+            "description": "When the fee was taken. Absent until it is taken.",
+            "example": "2026-12-10T09:21:46.127045"
+          }
+        }
+      },
+      "MerchantCustomerKycSubmission": {
+        "type": "object",
+        "description": "The check of one ID.",
+        "properties": {
+          "submissionRef": {
+            "type": "string",
+            "description": "The submission reference.",
+            "example": "6a0d2f3e-91b4-4c7e-8a5d-2e3f4a5b6c7d"
+          },
+          "requestRef": {
+            "type": "string",
+            "description": "Shared by the submissions of one KYC request.",
+            "example": "0c9b8a7d-6e5f-4a3b-2c1d-0e9f8a7b6c5d"
+          },
+          "idType": {
+            "type": "string",
+            "description": "The ID checked.",
+            "example": "BVN",
+            "enum": [
+              "BVN",
+              "NIN"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "The result of the check.",
+            "example": "PASSED",
+            "enum": [
+              "PENDING",
+              "PASSED",
+              "FAILED"
+            ]
+          },
+          "failureCode": {
+            "type": "string",
+            "description": "Only when `status` is `FAILED`: why the check failed. `ID_NOT_FOUND`, `NAME_MISMATCH` and `DOB_MISMATCH` mean the ID or the details don't match; `ID_RESTRICTED` means the ID can't be used; `INSUFFICIENT_BALANCE` and `CHARGE_FAILED` mean the verification fee couldn't be taken; `VERIFICATION_UNAVAILABLE` and `COMPLETION_FAILED` mean the check couldn't finish and can be retried; `NOT_CHECKED` means the ID wasn't looked up or charged because an earlier check in the same request couldn't finish.",
+            "enum": [
+              "ID_NOT_FOUND",
+              "NAME_MISMATCH",
+              "DOB_MISMATCH",
+              "ID_RESTRICTED",
+              "VERIFICATION_UNAVAILABLE",
+              "INSUFFICIENT_BALANCE",
+              "CHARGE_FAILED",
+              "COMPLETION_FAILED",
+              "NOT_CHECKED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the check started.",
+            "example": "2026-12-10T09:21:45.310587"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "When the check finished.",
+            "example": "2026-12-10T09:21:47.902114"
+          },
+          "charge": {
+            "$ref": "#/components/schemas/MerchantCustomerKycCharge",
+            "description": "The verification fee. Absent when the ID was not charged, for example a check that reused an earlier pass."
+          }
+        }
+      },
+      "MerchantCustomerKycResult": {
+        "type": "object",
+        "properties": {
+          "customer": {
+            "$ref": "#/components/schemas/MerchantCustomer"
+          },
+          "requestRef": {
+            "type": "string",
+            "nullable": true,
+            "description": "The reference of this KYC request. `null` when no ID was checked.",
+            "example": "0c9b8a7d-6e5f-4a3b-2c1d-0e9f8a7b6c5d"
+          },
+          "submissions": {
+            "type": "array",
+            "description": "One per ID checked in this request, BVN first. An ID already verified isn't checked again, so it has no entry. When everything sent was already verified, these are the submissions of the latest request that passed.",
+            "items": {
+              "$ref": "#/components/schemas/MerchantCustomerKycSubmission"
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "What the customer's level is now and what to send next.",
+            "example": "BVN verified. NIN verified. Customer is on Level 2."
+          }
+        }
+      },
+      "MerchantCustomerKycHistory": {
+        "type": "object",
+        "properties": {
+          "kycLevel": {
+            "type": "string",
+            "description": "The customer's KYC level.",
+            "example": "LEVEL_TWO",
+            "enum": [
+              "LEVEL_ZERO",
+              "LEVEL_ONE",
+              "LEVEL_TWO"
+            ]
+          },
+          "validationStatus": {
+            "type": "string",
+            "description": "The result of the latest KYC request.",
+            "example": "VALIDATED",
+            "enum": [
+              "PENDING",
+              "VALIDATED",
+              "FAILED"
+            ]
+          },
+          "submissions": {
+            "type": "array",
+            "description": "Every ID check made for the customer, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/MerchantCustomerKycSubmission"
+            }
+          }
+        }
+      },
+      "CustomerAccountLimits": {
+        "type": "object",
+        "description": "Amounts are in naira. A limit left out or `null` means no limit at that level.",
+        "properties": {
+          "perTransactionLimit": {
+            "type": "number",
+            "description": "The most one transaction can be.",
+            "example": 50000,
+            "minimum": 0
+          },
+          "dailyLimit": {
+            "type": "number",
+            "description": "The most in total per day.",
+            "example": 200000,
+            "minimum": 0
+          },
+          "monthlyLimit": {
+            "type": "number",
+            "description": "The most in total per month.",
+            "example": 2000000,
+            "minimum": 0
+          },
+          "velocityPerHour": {
+            "type": "integer",
+            "description": "The most transactions in a rolling hour.",
+            "example": 20,
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "`false` switches the product off on this customer account. Defaults to `true`.",
+            "example": true
+          }
+        }
+      },
+      "CustomerAccountLimit": {
+        "type": "object",
+        "description": "A customer account's limits for one product.",
+        "properties": {
+          "product": {
+            "type": "string",
+            "description": "`TRANSFER` or `VAS`.",
+            "example": "TRANSFER"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/CustomerAccountLimits",
+            "description": "The limits you set. Absent when you set none."
+          },
+          "inForce": {
+            "$ref": "#/components/schemas/CustomerAccountLimits",
+            "description": "The limits applied right now. They differ from `limits` for 24 hours after a raise."
+          },
+          "raiseTakesEffectAt": {
+            "type": "string",
+            "description": "When a pending raise takes effect (UTC). Absent when no raise is pending.",
+            "example": "2026-12-11T09:30:12.418503Z"
+          },
+          "businessLimits": {
+            "$ref": "#/components/schemas/CustomerAccountLimits",
+            "description": "Your business's own tier limits for the product. Customer account limits can't be above them. Absent when your business has no tier limits."
+          }
+        }
       }
     },
     "securitySchemes": {

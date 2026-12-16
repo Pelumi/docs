@@ -1,0 +1,313 @@
+---
+title: "Merchant customers"
+description: "Create and verify your own customers, and name virtual accounts after them"
+---
+
+<CardGroup cols={2}>
+  <Card
+    title="Create a customer"
+    icon="user-plus"
+    href="/nomba-api-reference/customers/create-a-customer"
+  >
+    Record one of your customers on Nomba.
+  </Card>
+  <Card
+    title="Submit customer KYC"
+    icon="id-card"
+    href="/nomba-api-reference/customers/submit-customer-kyc"
+  >
+    Verify your customer's BVN and NIN to raise their KYC level.
+  </Card>
+</CardGroup>
+
+## Introduction
+
+A merchant customer is one of **your** customers, recorded under your business on Nomba. You create the customer, verify their identity with a BVN and NIN, and then use the verified customer to:
+
+- name a virtual account after them, so payers see the customer's verified name, and
+- give them a [customer account](/docs/products/customers/customer-accounts), a sub-account of your business that holds the customer's money.
+
+Every customer belongs to the business whose API keys created it. Another business can't see or use your customers.
+
+## Create a customer
+
+`POST /v1/customers` — [API reference](/nomba-api-reference/customers/create-a-customer)
+
+```json Request
+{
+  "customerReference": "cust-10293",
+  "customerName": "Ada Grace Obi",
+  "email": "ada.obi@example.com",
+  "phone": "08012345678",
+  "customerType": "INDIVIDUAL"
+}
+```
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `customerReference` | Yes | Your own unique reference for the customer. |
+| `customerName` | Yes | The customer's full name: at least a first and last name, no more than 100 characters, and only letters, spaces, hyphens, apostrophes and periods. KYC checks this name against the BVN and NIN records. |
+| `email` | Yes | The customer's email address. |
+| `phone` | Yes | The customer's phone number. |
+| `customerType` | Yes | `INDIVIDUAL` or `BUSINESS`. |
+
+```json Response
+{
+  "code": "00",
+  "description": "SUCCESS",
+  "data": {
+    "customerId": "3f0b6a52-8a1e-4f0e-9a43-1c2d5e7f9b10",
+    "customerAccountId": null,
+    "customerReference": "cust-10293",
+    "email": "ada.obi@example.com",
+    "phone": "08012345678",
+    "customerName": "Ada Grace Obi",
+    "customerType": "INDIVIDUAL",
+    "kycLevel": "LEVEL_ZERO",
+    "validationStatus": "PENDING",
+    "lifecycleStatus": "ACTIVE",
+    "createdAt": "2026-12-16T10:15:30",
+    "updatedAt": "2026-12-16T10:15:30"
+  }
+}
+```
+
+Keep the `customerId`: every other customer endpoint takes it in the path.
+
+<Note>
+  Creating a customer is safe to retry. Sending the same `customerReference` with the same details returns the existing customer. Sending it with different details returns `409`, and so does a reference that belongs to a closed customer: a reference stays with its customer for good, so use a new one.
+</Note>
+
+## Fetch and list customers
+
+- `GET /v1/customers/{customerId}` returns one customer. — [API reference](/nomba-api-reference/customers/fetch-a-customer)
+- `GET /v1/customers` lists your customers, newest first. Closed customers are not listed. — [API reference](/nomba-api-reference/customers/list-customers)
+
+The list takes these optional query parameters:
+
+| Parameter | Description |
+| --- | --- |
+| `customerReference` | Only the customer with this reference. |
+| `email` | Only customers with this email address. |
+| `phone` | Only customers with this phone number. |
+| `limit` | Page size. Defaults to `20`, at most `100`. |
+| `cursor` | The `cursor` from the previous page. |
+
+```json Response
+{
+  "code": "00",
+  "description": "SUCCESS",
+  "data": {
+    "results": [
+      { "customerId": "3f0b6a52-8a1e-4f0e-9a43-1c2d5e7f9b10", "customerReference": "cust-10293", "customerName": "Ada Grace Obi", "kycLevel": "LEVEL_TWO", "lifecycleStatus": "ACTIVE" }
+    ],
+    "cursor": "MjAyNi0xMi0xNlQxMDoxNTozMHwzZjBiNmE1Mg"
+  }
+}
+```
+
+To get the next page, send the returned `cursor`. When `cursor` is absent there are no more pages.
+
+## Update a customer
+
+`PATCH /v1/customers/{customerId}` — [API reference](/nomba-api-reference/customers/update-a-customer)
+
+Only `email` and `phone` can change. Send just the fields you want to change.
+
+```json Request
+{
+  "email": "ada.grace@example.com"
+}
+```
+
+<Note>
+  The customer's name can't be changed after creation, because KYC verifies it and virtual accounts carry it. A closed or closing customer can't be updated.
+</Note>
+
+## Verify a customer (KYC)
+
+`POST /v1/customers/{customerId}/kyc` — [API reference](/nomba-api-reference/customers/submit-customer-kyc)
+
+Send the customer's date of birth with their BVN, their NIN, or both. The checks run while the request waits, and the response gives the result.
+
+```json Request
+{
+  "dateOfBirth": "1994-03-21",
+  "bvn": "22212345678",
+  "nin": "12345678901"
+}
+```
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `dateOfBirth` | Yes | Format `yyyy-MM-dd`. |
+| `bvn` | One of `bvn` or `nin` | 11 digits. |
+| `nin` | One of `bvn` or `nin` | 11 digits. |
+
+### KYC levels
+
+The customer's level comes from the IDs they have verified:
+
+| Verified IDs | `kycLevel` |
+| --- | --- |
+| None | `LEVEL_ZERO` |
+| BVN | `LEVEL_ONE` |
+| BVN and NIN | `LEVEL_TWO` |
+| NIN only | `LEVEL_ZERO` (moves to `LEVEL_TWO` once the BVN passes) |
+
+A customer needs `LEVEL_ONE` to have a virtual account named after them, and `LEVEL_TWO` to have a [customer account](/docs/products/customers/customer-accounts).
+
+### Response
+
+```json Response
+{
+  "code": "00",
+  "description": "SUCCESS",
+  "data": {
+    "customer": {
+      "customerId": "3f0b6a52-8a1e-4f0e-9a43-1c2d5e7f9b10",
+      "customerName": "Ada Grace Obi",
+      "kycLevel": "LEVEL_TWO",
+      "validationStatus": "VALIDATED",
+      "lifecycleStatus": "ACTIVE"
+    },
+    "requestRef": "8c1f9d3e-2b7a-4c55-9e0d-6a4b3f2e1d90",
+    "submissions": [
+      {
+        "submissionRef": "b2e7c1a4-0f3d-4e8b-a9c6-5d1e2f3a4b70",
+        "requestRef": "8c1f9d3e-2b7a-4c55-9e0d-6a4b3f2e1d90",
+        "idType": "BVN",
+        "status": "PASSED",
+        "createdAt": "2026-12-16T10:20:01",
+        "updatedAt": "2026-12-16T10:20:03",
+        "charge": {
+          "chargeRef": "kyc:b2e7c1a4-0f3d-4e8b-a9c6-5d1e2f3a4b70",
+          "lookupOutcome": "FOUND",
+          "amount": "700.00",
+          "currency": "NGN",
+          "status": "CHARGED",
+          "createdAt": "2026-12-16T10:20:02",
+          "chargedAt": "2026-12-16T10:20:02"
+        }
+      },
+      {
+        "submissionRef": "d9a8b7c6-5e4f-4a3b-9c2d-1e0f9a8b7c60",
+        "requestRef": "8c1f9d3e-2b7a-4c55-9e0d-6a4b3f2e1d90",
+        "idType": "NIN",
+        "status": "PASSED",
+        "createdAt": "2026-12-16T10:20:01",
+        "updatedAt": "2026-12-16T10:20:04"
+      }
+    ],
+    "message": "BVN verified. NIN verified. Customer is on Level 2."
+  }
+}
+```
+
+- `submissions` has one entry per ID sent in this request, BVN first. Each has a `status` of `PENDING`, `PASSED` or `FAILED`, and a `failureCode` when it failed.
+- `charge` shows the verification fee for that ID, with a `status` of `PENDING`, `CHARGED` or `NOT_CHARGED`. It is absent when no fee applied to the ID.
+- `message` says what passed or failed and the next step, for example `BVN verified. NIN failed. The name does not match the ID. Customer is on Level 1. Submit the NIN to move to Level 2.`
+
+### How KYC behaves
+
+- **A passed ID is kept.** If the BVN passes and the NIN fails, the customer keeps the BVN and its level. Resend only the NIN; an ID that is already verified is not checked or charged again. A request with nothing new to verify returns the latest result, with a `message` starting `Nothing new to verify.`
+- **Verified details are locked.** Once verified, the customer's BVN, NIN and date of birth can't be changed.
+- **One customer per ID.** A BVN or NIN verified for one of your customers can't be used for another of your customers while that customer is open.
+- **One check at a time.** While a KYC request for a customer is running, another one for that customer returns `409`.
+- **Fees.** A verification fee is charged for each ID checked, when the lookup returns a result: the ID was found, or the ID doesn't exist. It is charged before the details are compared, so a name or date of birth mismatch is still charged. See your pricing for the amount.
+
+### Failure codes
+
+| `failureCode` | Meaning |
+| --- | --- |
+| `ID_NOT_FOUND` | No record exists for this BVN or NIN. |
+| `NAME_MISMATCH` | The name on the ID doesn't match `customerName`. |
+| `DOB_MISMATCH` | The date of birth on the ID doesn't match `dateOfBirth`. |
+| `ID_RESTRICTED` | The ID can't be used for verification. |
+| `VERIFICATION_UNAVAILABLE` | The verification service couldn't be reached. Try again later. |
+| `INSUFFICIENT_BALANCE` | Your balance couldn't cover the verification fee. |
+| `CHARGE_FAILED` | The verification fee couldn't be charged. |
+| `COMPLETION_FAILED` | The check couldn't be completed. Try again. |
+| `NOT_CHECKED` | This ID wasn't checked or charged, because an earlier check in the same request couldn't finish. |
+
+### KYC history
+
+`GET /v1/customers/{customerId}/kyc` — [API reference](/nomba-api-reference/customers/fetch-customer-kyc)
+
+Returns the customer's `kycLevel` and `validationStatus`, and every submission with its charge.
+
+## Name a virtual account after a customer
+
+When you [create a virtual account](/nomba-api-reference/virtual-accounts/create-virtual-account), send `merchantCustomerRef` set to the customer's `customerReference` instead of `accountName`.
+
+```json Request
+{
+  "accountRef": "va-cust-10293-01",
+  "merchantCustomerRef": "cust-10293",
+  "currency": "NGN"
+}
+```
+
+- The account is named `<your business prefix>/<customer name>`, using the customer's verified name.
+- The customer must be `ACTIVE` and on at least `LEVEL_ONE`.
+- The name of a virtual account named after a customer can't be changed.
+- You can do this on your primary account or any of your sub-accounts.
+
+<Warning>
+  Some businesses are required to name every virtual account after a verified customer. For them, creating a virtual account without `merchantCustomerRef` returns `400` with `merchantCustomerRef is required: pass a valid merchantCustomerRef to create a virtual account`.
+</Warning>
+
+## Close a customer
+
+`DELETE /v1/customers/{customerId}` — [API reference](/nomba-api-reference/customers/close-a-customer)
+
+Closing a customer:
+
+- expires every virtual account named after them or on their customer account, and returns how many in `expiredVirtualAccountCount`;
+- closes their [customer account](/docs/products/customers/customer-accounts), if they have one. While that account still has a balance, the close is refused with `400` and a `description` starting `The customer can't be closed:`, and the customer stays `ACTIVE`. Move the money out first.
+
+Closing is safe to repeat. A closed customer can't be reopened, updated or verified, and their `customerReference` can't be reused.
+
+## The customer object
+
+| Field | Description |
+| --- | --- |
+| `customerId` | Nomba's ID for the customer. |
+| `customerAccountId` | The customer's [customer account](/docs/products/customers/customer-accounts). `null` until one is created. |
+| `customerReference` | Your reference for the customer. |
+| `email` | The customer's email address. |
+| `phone` | The customer's phone number. |
+| `customerName` | The customer's full name. |
+| `customerType` | `INDIVIDUAL` or `BUSINESS`. |
+| `accountName` | The name on the customer account, once it exists. |
+| `bvn` | The verified BVN. |
+| `nin` | The verified NIN. |
+| `kycLevel` | `LEVEL_ZERO`, `LEVEL_ONE` or `LEVEL_TWO`. See [KYC levels](#kyc-levels). |
+| `validationStatus` | The latest KYC result: `PENDING`, `VALIDATED` or `FAILED`. |
+| `failureCode` | Why the latest KYC failed. See [Failure codes](#failure-codes). |
+| `failureReason` | A description of the failure. |
+| `lifecycleStatus` | `ACTIVE`, `CLOSING` (a close is in progress) or `CLOSED`. |
+| `createdAt` | When the customer was created. |
+| `updatedAt` | When the customer last changed. |
+| `closedAt` | When the customer was closed. |
+| `expiredVirtualAccountCount` | Only on the close response: how many virtual accounts the close expired. |
+
+## Errors
+
+Errors use the standard response, with `code` set to the HTTP status and the reason in `description`.
+
+| HTTP status | When | Example `description` |
+| --- | --- | --- |
+| `400` | A field is missing or invalid. | `customerName must be the customer's full name, with at least a first and last name and no more than 100 characters. It may only contain letters, spaces, hyphens, apostrophes and periods` |
+| `400` | The customer is closing or closed. | `Customer is closing or closed` |
+| `400` | A verified ID or date of birth was changed. | `A BVN, NIN or date of birth can't be changed once it has been verified` |
+| `400` | KYC was sent without an ID. | `Send bvn, nin or both` |
+| `400` | The close was refused, for example because the customer account still has a balance. | `The customer can't be closed: ...` |
+| `403` | Your business is restricted from using merchant customers. | `Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager.` |
+| `404` | The customer doesn't exist for your business. | `Customer not found` |
+| `409` | The reference is taken. | `customerReference was already used with different details` |
+| `409` | The reference belongs to a closed customer. | `customerReference belongs to a closed customer. Use a new reference` |
+| `409` | The ID belongs to another of your customers. | `bvn is already used by another customer` |
+| `409` | A KYC check is already running. | `A KYC submission is already running for this customer` |
+| `409` | Another change to the customer is in progress. | `Another change to this customer is in progress. Please try again` |
+| `503` | A dependency is briefly unavailable. Retry. | `Service is unavailable. Please try again` |

@@ -1,0 +1,179 @@
+---
+title: "Customer accounts"
+description: "Give a verified customer their own account under your business, fund it through virtual accounts and control how much can leave it"
+---
+
+<CardGroup cols={2}>
+  <Card
+    title="Create a customer account"
+    icon="wallet"
+    href="/nomba-api-reference/customers/create-a-customer-account"
+  >
+    Open an account for a customer on KYC Level 2.
+  </Card>
+  <Card
+    title="Set customer account limits"
+    icon="sliders"
+    href="/nomba-api-reference/customers/set-customer-account-limits"
+  >
+    Cap transfers and bill payments from one customer account.
+  </Card>
+</CardGroup>
+
+## Introduction
+
+A customer account is an account you open for one of your [merchant customers](/docs/products/customers/merchant-customers). It is a full sub-account of your business: it holds its own balance, and you move money in and out of it with the same APIs you already use for sub-accounts.
+
+When you create it, the customer object returns its ID as `customerAccountId`. Use that ID as the `subAccountId` anywhere a sub-account is accepted, for example:
+
+- [Fetch the balance](/nomba-api-reference/accounts/fetch-sub-account-balance) and [transactions](/nomba-api-reference/transactions/fetch-transactions-on-the-sub-account)
+- [Bank transfers](/nomba-api-reference/transfers/perform-bank-account-transfer-from-the-sub-account) (for example `/v2/transfers/bank/{subAccountId}`)
+- Bill, airtime and data payments through the sub-account routes
+- [Create a virtual account for the sub-account](/nomba-api-reference/virtual-accounts/create-virtual-account-for-sub-account)
+
+<Note>
+Customer accounts must be enabled for your business before you can use them. Request access from your Nomba dashboard. Until it is enabled, creating a customer account and the customer account limit endpoints return `403` with `Access denied. Your account is not enabled for Customer Accounts.`, followed by `Please request access from your Nomba dashboard.` (or, for some businesses, `Please contact your account manager to request access.`) If customer accounts aren't yet available for your business, creating one returns `403` with `Customer Accounts isn't available for your account.`
+</Note>
+
+## Create a customer account
+
+Send `POST /v1/customers/{customerId}/wallet` with no body.
+
+- The customer must be active and on **KYC Level 2** (BVN and NIN verified). Otherwise the request fails with `400` and `Customer must be on KYC Level 2 to have a wallet`.
+- The account is active as soon as it is created.
+- The call is safe to repeat: if the customer already has an account, you get the same `customerAccountId` back.
+- If another change to the same customer is in progress, the request fails with `409`. Retry shortly.
+
+```json Response
+{
+  "code": "00",
+  "description": "SUCCESS",
+  "data": {
+    "customerId": "3f1c2a9e-7b4d-4e8a-9c61-0d5b2e7f8a14",
+    "customerAccountId": "b7e2d4c1-5a3f-4c9e-8d21-6f0a9b3c7e52",
+    "customerReference": "cust-00123",
+    "customerName": "Ada Obi",
+    "kycLevel": "LEVEL_TWO",
+    "lifecycleStatus": "ACTIVE"
+  }
+}
+```
+
+## Receive money
+
+A customer account has no account number of its own. To receive money, create one or more [virtual accounts](/docs/products/accept-payment/virtual-account) on it:
+
+```bash
+POST /v1/accounts/virtual/{customerAccountId}
+```
+
+Send `merchantCustomerRef` (the customer's `customerReference`) to name the virtual account after the customer's verified name. Money paid into these virtual accounts lands in the customer account.
+
+## Send money and pay bills
+
+Transfers and bill payments from a customer account use the normal sub-account routes with `customerAccountId` as the `subAccountId`.
+
+- **Sender name:** the recipient sees `<customer name> - <your business name>`. The `senderName` in the request is ignored for customer accounts.
+- **Business limits:** transfers and bill payments from customer accounts count against your business's Transfer and VAS tier limits, alongside the rest of your business's activity.
+
+## How many customer accounts you can have
+
+Your tier limits how many customer accounts you can have active, and how many you can create per day. Days reset at midnight Lagos time.
+
+| Tier | Active customer accounts | New customer accounts per day |
+| --- | --- | --- |
+| Starter | 50 | 10 |
+| Growth | 5,000 | 200 |
+| Scale | 50,000 | 2,000 |
+| Enterprise | Agreed with Nomba | Agreed with Nomba |
+
+We email you when you reach 60%, 80% and 100% of either limit. There is no limit on how many merchant customers you can create; only customer accounts are counted.
+
+When a limit is reached, account creation fails with `422`:
+
+```json
+{
+  "code": "422",
+  "description": "Limit of 50 active customer accounts on the Starter tier reached.",
+  "data": {
+    "errorCode": "customer_account_limit_exceeded",
+    "product": "customer_accounts",
+    "tier": "STARTER",
+    "limit": 50,
+    "used": 50
+  }
+}
+```
+
+The daily limit returns `errorCode` `customer_account_daily_limit_exceeded`.
+
+## Set limits on a customer account
+
+You can set your own limits on each customer account, separately for **TRANSFER** and **VAS** (bills, airtime and data). These limits are managed through the API only.
+
+| Field | Meaning |
+| --- | --- |
+| `perTransactionLimit` | Largest single transaction, in NGN |
+| `dailyLimit` | Total per day, in NGN |
+| `monthlyLimit` | Total per month, in NGN |
+| `velocityPerHour` | Number of transactions per hour |
+| `enabled` | `false` switches the product off on this account |
+
+A `null` or omitted field means no limit at that level, and an omitted `enabled` means `true`.
+
+### Fetch limits
+
+`GET /v1/customers/{customerId}/wallet/limits` returns both products. Each entry has:
+
+- `limits`: what you set
+- `inForce`: what applies right now
+- `raiseTakesEffectAt`: when a pending raise applies, if one is waiting
+- `businessLimits`: your business's tier limits for that product, which yours can't exceed
+
+A customer with no customer account returns `404` with `The customer has no customer account`.
+
+### Set limits
+
+`PUT /v1/customers/{customerId}/wallet/limits/{product}`, where `product` is `TRANSFER` or `VAS`.
+
+```json Request
+{
+  "perTransactionLimit": 50000,
+  "dailyLimit": 200000,
+  "monthlyLimit": 2000000,
+  "velocityPerHour": 10,
+  "enabled": true
+}
+```
+
+- A value above your business's limit fails with `400`, for example `dailyLimit can't be above your business's limit of 5000000.00`.
+- Any other `product` fails with `400` and `product must be TRANSFER or VAS`.
+
+<Warning>
+**Lowering a limit applies immediately. Raising one takes effect 24 hours later.** Until then, the lower of the old and new value applies to each field. Removing a limit or switching a product back on counts as a raise. A second raise within the 24 hours restarts the wait. This protects the account if your API keys are ever misused.
+</Warning>
+
+### Remove limits
+
+`DELETE /v1/customers/{customerId}/wallet/limits/{product}` removes your limits for that product, so only your business limits apply. Because removing a limit is a raise, it takes effect after 24 hours unless no limit was in force and the product was switched on.
+
+### When a limit is hit
+
+Your customer account limits are checked first, then your business limits. A breach fails the transaction with `429` and a message naming the limit, for example:
+
+- `Daily limit of NGN 200,000.00 for Transfer API set on this customer account exceeded. Resets 2026-12-17 00:00 WAT.`
+- `Transfer API is switched off on this customer account.`
+
+For VAS the product is named `VAS API`.
+
+## Close a customer account
+
+Close the customer with `DELETE /v1/customers/{customerId}`. This closes the customer account too, and expires the virtual accounts on it.
+
+The close is refused with `400` and a `description` starting `The customer can't be closed:` while the customer account still has a balance. Move the funds out first, then close. Repeating a close is safe.
+
+## Related
+
+- [Merchant customers](/docs/products/customers/merchant-customers)
+- [Fetch customer account limits](/nomba-api-reference/customers/fetch-customer-account-limits)
+- [Remove customer account limits](/nomba-api-reference/customers/remove-customer-account-limits)
