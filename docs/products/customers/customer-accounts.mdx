@@ -39,10 +39,10 @@ Customer accounts must be enabled for your business before you can use them. Req
 
 Send `POST /v1/customers/{customerId}/wallet` with no body.
 
-- The customer must be active and on **KYC Level 2** (BVN and NIN verified). Otherwise the request fails with `400` and `Customer must be on KYC Level 2 to have a wallet`.
+- The customer must be active and on **KYC Level 2** (BVN and NIN verified). Otherwise the request fails with `400` and `Customer must be on KYC Level 2 to have a wallet`. A closing or closed customer fails the same way, with `400` and `Customer is closing or closed`.
 - The account is active as soon as it is created.
 - The call is safe to repeat: if the customer already has an account, you get the same `customerAccountId` back.
-- If another change to the same customer is in progress, the request fails with `409`. Retry shortly.
+- If another change to the same customer is in progress, the request fails with `409`. If too many customer accounts are being created for your business at once, it fails with `409` and `Other customer accounts are being created. Please try again`. Retry shortly either way.
 
 ```json Response
 {
