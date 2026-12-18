@@ -39,9 +39,9 @@ Every Nomba API response follows this structure:
 | `200` | Request processed successfully |
 | `201` | Request accepted and is being processed |
 | `400` | Bad request — invalid payload or missing required fields |
-| `401` | Unauthorized — missing, invalid or expired `access_token`. Get a new token, then retry |
-| `403` | Forbidden — insufficient permissions |
-| `404` | Resource not found |
+| `401` | Unauthorized — missing, invalid or expired `access_token`, or a client or account Nomba doesn't recognise. Get a new token or check your credentials, then retry |
+| `403` | Forbidden — your credentials are valid but can't access this account or resource |
+| `404` | Resource not found — for a requery, the transaction doesn't exist. A credential problem is never a `404` |
 | `422` | Unprocessable entity — validation error |
 | `429` | Rate limit exceeded — slow down requests |
 | `500` | Internal server error — retry with backoff |
@@ -60,6 +60,7 @@ A `503` or `504` means Nomba could not check or complete your request right now,
 
 - **Retry with exponential backoff.** Wait a little longer before each attempt, for example 1, 2, 4, 8 seconds, and add some random jitter so many clients don't retry at the same moment.
 - **Do not get a new `access_token` for a `503` or `504`.** Your token is still valid. Only a `401` means the token needs replacing.
+- **The token endpoints behave the same way.** If [Obtain access token](/nomba-api-reference/authenticate/obtain-access-token) or [Refresh an expired token](/nomba-api-reference/authenticate/refresh-an-expired-token) returns a `503` or `504`, retry the same call with backoff. Keep your refresh token: it is still valid.
 - **Do not send a transfer or payment again as a new request.** Retry it with the same [`X-Idempotent-key`](/docs/api-basics/idempotency), so a request that did go through is not processed twice. If you are unsure whether it went through, [requery the transaction](/docs/products/transfers/transfer-to-banks#requery-endpoints) by your `merchantTxRef` first, or wait for the webhook.
 
 <Tip>
