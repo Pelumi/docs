@@ -38,29 +38,24 @@ Every Nomba API response follows this structure:
 |---|---|
 | `200` | Request processed successfully |
 | `201` | Request accepted and is being processed |
+| `202` | Request accepted and is being processed |
 | `400` | Bad request — invalid payload or missing required fields |
-| `401` | Unauthorized — missing, invalid or expired `access_token`. Get a new token, then retry |
+| `401` | Unauthorized — missing or expired `access_token` |
 | `403` | Forbidden — insufficient permissions |
 | `404` | Resource not found |
+| `409` | Conflict — a record with the same details already exists |
 | `422` | Unprocessable entity — validation error |
 | `429` | Rate limit exceeded — slow down requests |
 | `500` | Internal server error — retry with backoff |
-| `503` | Service temporarily unavailable — a Nomba dependency could not answer. Retry with backoff |
-| `504` | Gateway timeout — a Nomba dependency could not be reached in time. Retry with backoff |
+| `502` | Bad gateway — retry with backoff |
+| `503` | Service temporarily unavailable — retry with backoff |
+| `504` | Gateway timeout — retry with backoff |
 
 <Note>
   A `2XX` HTTP status generally means the HTTP request was successful against the Nomba API gateway. As for the response `code` value and `data.status` value (for transaction-based requests), please check specific request documentation for any additional information.
 
   For safety, if an undocumented `code` or `data.status` is returned for a transaction-based request, perform a requery to confirm the transaction state, or wait for a webhook before deciding. **Do not refund unless the `payout_refund` webhook is received or the requery returns `data.status` = `REFUND`.**
 </Note>
-
-## Retrying failed requests
-
-A `503` or `504` means Nomba could not check or complete your request right now, not that anything in your request or credentials is wrong. Treat them like this:
-
-- **Retry with exponential backoff.** Wait a little longer before each attempt, for example 1, 2, 4, 8 seconds, and add some random jitter so many clients don't retry at the same moment.
-- **Do not get a new `access_token` for a `503` or `504`.** Your token is still valid. Only a `401` means the token needs replacing.
-- **Do not send a transfer or payment again as a new request.** Retry it with the same [`X-Idempotent-key`](/docs/api-basics/idempotency), so a request that did go through is not processed twice. If you are unsure whether it went through, [requery the transaction](/docs/products/transfers/transfer-to-banks#requery-endpoints) by your `merchantTxRef` first, or wait for the webhook.
 
 <Tip>
   Seeing a spike in `500` errors or timeouts? Check [status.nomba.com](https://status.nomba.com) to see if there is an ongoing incident before you debug your integration.
