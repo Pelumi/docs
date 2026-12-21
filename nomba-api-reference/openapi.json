@@ -20949,7 +20949,7 @@
                       "description": "Response description"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/MerchantCustomer"
+                      "$ref": "#/components/schemas/ClosedMerchantCustomer"
                     }
                   },
                   "required": [
@@ -27894,13 +27894,25 @@
             "type": "string",
             "nullable": true,
             "description": "When the customer was closed. `null` until then."
-          },
-          "expiredVirtualAccountCount": {
-            "type": "integer",
-            "description": "Only on the close response: how many of the customer's virtual accounts the close expired.",
-            "example": 2
           }
         }
+      },
+      "ClosedMerchantCustomer": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MerchantCustomer"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "expiredVirtualAccountCount": {
+                "type": "integer",
+                "description": "Only on the close response: how many of the customer's virtual accounts the close expired.",
+                "example": 2
+              }
+            }
+          }
+        ]
       },
       "MerchantCustomerWithCurrencies": {
         "allOf": [
