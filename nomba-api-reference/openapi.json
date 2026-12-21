@@ -21596,8 +21596,18 @@
     },
     "/v1/customers/{customerId}/wallet": {
       "post": {
-        "description": "Create the customer's customer account: a sub-account of your business, returned as `customerAccountId`. The customer must be `ACTIVE` and on KYC `LEVEL_TWO`, and your business must be enabled for Customer Accounts. The account is active once created. Repeating the call returns the same account. Creating one counts towards your Customer Accounts tier limits.",
+        "description": "Create the customer's customer account, in the currencies you ask for: `NGN`, `USDT` and `USDC`. It is a sub-account of your business, returned as `customerAccountId`. The customer must be `ACTIVE` and on KYC `LEVEL_TWO`, and your business must be enabled for Customer Accounts. Every customer account holds NGN, so a customer without one gets NGN first and then any other currency you ask for. With no body, the account is created in NGN. Calling again with a currency the account doesn't hold yet adds it; currencies it already holds are left as they are. A currency that can't be added this time comes back in `failedCurrencies` without failing the others: call again to retry it. The account is active once created. Creating one counts towards your Customer Accounts tier limits; adding a currency to an existing account doesn't.",
         "operationId": "Create a customer account",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerAccountRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -21671,6 +21681,20 @@
                     "value": {
                       "code": "400",
                       "description": "Customer is closing or closed"
+                    }
+                  },
+                  "example3": {
+                    "summary": "Unsupported currency",
+                    "value": {
+                      "code": "400",
+                      "description": "Unsupported currency [EUR]: use NGN, USDT, USDC"
+                    }
+                  },
+                  "example4": {
+                    "summary": "Empty currencies",
+                    "value": {
+                      "code": "400",
+                      "description": "currencies must not be empty"
                     }
                   }
                 }
@@ -27736,6 +27760,27 @@
           "dateOfBirth"
         ]
       },
+      "CreateCustomerAccountRequest": {
+        "type": "object",
+        "properties": {
+          "currencies": {
+            "type": "array",
+            "description": "The currencies the customer account should hold. Leave it out for NGN only. Repeats are ignored.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "NGN",
+                "USDT",
+                "USDC"
+              ]
+            },
+            "example": [
+              "NGN",
+              "USDT"
+            ]
+          }
+        }
+      },
       "MerchantCustomer": {
         "type": "object",
         "properties": {
@@ -27854,6 +27899,39 @@
             "type": "integer",
             "description": "Only on the close response: how many of the customer's virtual accounts the close expired.",
             "example": 2
+          },
+          "currencies": {
+            "type": "array",
+            "description": "The currencies the customer account holds. Returned when creating the customer account and when fetching the customer; left out when the customer has no customer account.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "NGN",
+                "USDT",
+                "USDC"
+              ]
+            },
+            "example": [
+              "NGN",
+              "USDT"
+            ]
+          },
+          "failedCurrencies": {
+            "type": "array",
+            "description": "Only when creating the customer account: the currencies you asked for that couldn't be added this time. Call again to retry them; left out when every currency was added.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "currency": {
+                  "type": "string",
+                  "example": "USDC"
+                },
+                "reason": {
+                  "type": "string",
+                  "example": "The wallet could not be completed. Please try again"
+                }
+              }
+            }
           }
         }
       },
