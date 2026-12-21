@@ -9,7 +9,7 @@ description: "Give a verified customer their own account under your business, fu
     icon="wallet"
     href="/nomba-api-reference/customers/create-a-customer-account"
   >
-    Open an account for a customer on KYC Level 2.
+    Open an account for a customer on KYC Level 2, in NGN, USDT or USDC.
   </Card>
   <Card
     title="Set customer account limits"
@@ -37,11 +37,21 @@ Customer accounts must be enabled for your business before you can use them. Req
 
 ## Create a customer account
 
-Send `POST /v1/customers/{customerId}/wallet` with no body.
+Send `POST /v1/customers/{customerId}/wallet`. The body is optional:
 
-- The customer must be active and on **KYC Level 2** (BVN and NIN verified). Otherwise the request fails with `400` and `Customer must be on KYC Level 2 to have a wallet`. A closing or closed customer fails the same way, with `400` and `Customer is closing or closed`.
+```json Request
+{
+  "currencies": ["NGN", "USDT", "USDC"]
+}
+```
+
+- **Currencies:** `NGN`, `USDT` and `USDC`. With no body, or no `currencies`, the account is created in NGN. Every customer account holds NGN, so a customer without one gets NGN first, then any other currency you ask for.
+- **Adding a currency later:** send the same request with the currency you want. Currencies the account already holds are left as they are, and the `customerAccountId` stays the same.
+- **A currency that can't be added this time** comes back in `failedCurrencies` with a `reason`, and doesn't stop the others. Send the request again to retry it.
+- **KYC:** the customer must be active and on **KYC Level 2** (BVN and NIN verified) to create the account or add a currency. Otherwise the request fails with `400` and `Customer must be on KYC Level 2 to have a wallet`. A closing or closed customer fails the same way, with `400` and `Customer is closing or closed`.
+- **Invalid currencies:** an empty `currencies` list fails with `400` and `currencies must not be empty`. Any other currency fails with `400`, for example `Unsupported currency [EUR]: use NGN, USDT, USDC`.
 - The account is active as soon as it is created.
-- The call is safe to repeat: if the customer already has an account, you get the same `customerAccountId` back.
+- The call is safe to repeat: if the customer already has an account and holds every currency you ask for, you get the same `customerAccountId` back.
 - If another change to the same customer is in progress, the request fails with `409`. If too many customer accounts are being created for your business at once, it fails with `409` and `Other customer accounts are being created. Please try again`. Retry shortly either way.
 
 ```json Response
@@ -54,10 +64,19 @@ Send `POST /v1/customers/{customerId}/wallet` with no body.
     "customerReference": "cust-00123",
     "customerName": "Ada Obi",
     "kycLevel": "LEVEL_TWO",
-    "lifecycleStatus": "ACTIVE"
+    "lifecycleStatus": "ACTIVE",
+    "currencies": ["NGN", "USDT"],
+    "failedCurrencies": [
+      {
+        "currency": "USDC",
+        "reason": "The wallet could not be completed. Please try again"
+      }
+    ]
   }
 }
 ```
+
+`currencies` lists what the account holds. It is also returned when you [fetch the customer](/nomba-api-reference/customers/fetch-a-customer). `failedCurrencies` is left out when every currency was added.
 
 ## Receive money
 
@@ -87,7 +106,7 @@ Your tier limits how many customer accounts you can have active, and how many yo
 | Scale | 50,000 | 2,000 |
 | Enterprise | Agreed with Nomba | Agreed with Nomba |
 
-We email you when you reach 60%, 80% and 100% of either limit. There is no limit on how many merchant customers you can create; only customer accounts are counted.
+We email you when you reach 60%, 80% and 100% of either limit. There is no limit on how many merchant customers you can create; only customer accounts are counted. Adding a currency to an existing customer account doesn't count towards either limit.
 
 When a limit is reached, account creation fails with `422`:
 
@@ -170,7 +189,9 @@ For VAS the product is named `VAS API`.
 
 Close the customer with `DELETE /v1/customers/{customerId}`. This closes the customer account too, and expires the virtual accounts on it.
 
-The close is refused with `400` and a `description` starting `The customer can't be closed:` while the customer account still has a balance. Move the funds out first, then close. Repeating a close is safe.
+The close is refused with `400` and a `description` starting `The customer can't be closed:` while the customer account still has a balance in any of its currencies. Move the funds out first, then close. Repeating a close is safe.
+
+If some of the account's currencies were already closed when the refusal came, the customer stays `CLOSING` rather than going back to `ACTIVE`. Close again once the remaining balance is cleared.
 
 ## Related
 
