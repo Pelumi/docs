@@ -20556,7 +20556,7 @@
                       "description": "Response description"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/MerchantCustomer"
+                      "$ref": "#/components/schemas/MerchantCustomerWithCurrencies"
                     }
                   },
                   "required": [
@@ -21626,7 +21626,7 @@
                       "description": "Response description"
                     },
                     "data": {
-                      "$ref": "#/components/schemas/MerchantCustomer"
+                      "$ref": "#/components/schemas/MerchantCustomerWallet"
                     }
                   },
                   "required": [
@@ -27899,41 +27899,65 @@
             "type": "integer",
             "description": "Only on the close response: how many of the customer's virtual accounts the close expired.",
             "example": 2
+          }
+        }
+      },
+      "MerchantCustomerWithCurrencies": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MerchantCustomer"
           },
-          "currencies": {
-            "type": "array",
-            "description": "The currencies the customer account holds. Returned when creating the customer account and when fetching the customer; left out when the customer has no customer account.",
-            "items": {
-              "type": "string",
-              "enum": [
-                "NGN",
-                "USDT",
-                "USDC"
-              ]
-            },
-            "example": [
-              "NGN",
-              "USDT"
-            ]
-          },
-          "failedCurrencies": {
-            "type": "array",
-            "description": "Only when creating the customer account: the currencies you asked for that couldn't be added this time. Call again to retry them; left out when every currency was added.",
-            "items": {
-              "type": "object",
-              "properties": {
-                "currency": {
+          {
+            "type": "object",
+            "properties": {
+              "currencies": {
+                "type": "array",
+                "description": "The currencies the customer account holds. Returned when creating the customer account and when fetching the customer; left out when the customer has no customer account.",
+                "items": {
                   "type": "string",
-                  "example": "USDC"
+                  "enum": [
+                    "NGN",
+                    "USDT",
+                    "USDC"
+                  ]
                 },
-                "reason": {
-                  "type": "string",
-                  "example": "The wallet could not be completed. Please try again"
+                "example": [
+                  "NGN",
+                  "USDT"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "MerchantCustomerWallet": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MerchantCustomerWithCurrencies"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "failedCurrencies": {
+                "type": "array",
+                "description": "Only when creating the customer account: the currencies you asked for that couldn't be added this time. Call again to retry them; left out when every currency was added.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "currency": {
+                      "type": "string",
+                      "example": "USDC"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "example": "The wallet could not be completed. Please try again"
+                    }
+                  }
                 }
               }
             }
           }
-        }
+        ]
       },
       "MerchantCustomerPage": {
         "type": "object",
