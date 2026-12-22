@@ -21147,7 +21147,7 @@
     },
     "/v1/customers/{customerId}/kyc": {
       "post": {
-        "description": "Verify the customer's BVN, NIN or both against `customerName` and `dateOfBirth`. The check runs while you wait. A verified BVN gives `LEVEL_ONE`; a verified BVN and NIN give `LEVEL_TWO`; a NIN alone stays on `LEVEL_ZERO` until the BVN passes. A verification fee is charged on your account for each ID lookup that answers, found or not, and shows as `charge` on the submission. A verified ID is kept even when the other fails, so it isn't sent or charged again.",
+        "description": "One endpoint for every KYC step. Send either a BVN/NIN check or a proof of address, never both in one request.\n\n**BVN and NIN.** Verify the customer's BVN, NIN or both against `customerName` and `dateOfBirth`. The check runs while you wait. A verified BVN gives `LEVEL_ONE`; a verified BVN and NIN give `LEVEL_TWO`; a NIN alone stays on `LEVEL_ZERO` until the BVN passes. A verification fee is charged on your account for each ID lookup that answers, found or not, and shows as `charge` on the submission. A verified ID is kept even when the other fails, so it isn't sent or charged again.\n\n**Proof of address.** For a customer on `LEVEL_TWO`, send `proofOfAddress`: the customer's address and a utility bill or account statement showing it, uploaded first with [Upload a file](/nomba-api-reference/customers/upload-a-file). Nomba reviews it, and approval moves the customer to `LEVEL_THREE`. The response holds one `PROOF_OF_ADDRESS` submission with `status` `PENDING`; read the decision later with `GET` on this path. There is no fee.",
         "operationId": "Submit customer KYC",
         "responses": {
           "200": {
@@ -21211,10 +21211,10 @@
                 },
                 "examples": {
                   "example1": {
-                    "summary": "Send bvn, nin or both",
+                    "summary": "Send a BVN, a NIN or a proof of address.",
                     "value": {
                       "code": "400",
-                      "description": "Send bvn, nin or both"
+                      "description": "Send a BVN, a NIN or a proof of address."
                     }
                   },
                   "example2": {
@@ -21243,6 +21243,41 @@
                     "value": {
                       "code": "400",
                       "description": "Customer is closing or closed"
+                    }
+                  },
+                  "example6": {
+                    "summary": "Send a BVN/NIN or a proof of address, not both in one request.",
+                    "value": {
+                      "code": "400",
+                      "description": "Send a BVN/NIN or a proof of address, not both in one request."
+                    }
+                  },
+                  "example7": {
+                    "summary": "dateOfBirth is required with a BVN or NIN.",
+                    "value": {
+                      "code": "400",
+                      "description": "dateOfBirth is required with a BVN or NIN."
+                    }
+                  },
+                  "example8": {
+                    "summary": "Customer must pass BVN and NIN checks before a proof of address",
+                    "value": {
+                      "code": "400",
+                      "description": "Customer must pass BVN and NIN checks before a proof of address"
+                    }
+                  },
+                  "example9": {
+                    "summary": "This document is already used for another customer's proof of address",
+                    "value": {
+                      "code": "400",
+                      "description": "This document is already used for another customer's proof of address"
+                    }
+                  },
+                  "example10": {
+                    "summary": "[proofOfAddress.documentType: proofOfAddress.documentType must be UTILITY_BILL or ACCOUNT_STATEMENT]",
+                    "value": {
+                      "code": "400",
+                      "description": "[proofOfAddress.documentType: proofOfAddress.documentType must be UTILITY_BILL or ACCOUNT_STATEMENT]"
                     }
                   }
                 }
@@ -21273,11 +21308,18 @@
                       "code": "403",
                       "description": "Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager."
                     }
+                  },
+                  "example2": {
+                    "summary": "Invalid document reference for this account.",
+                    "value": {
+                      "code": "403",
+                      "description": "Invalid document reference for this account."
+                    }
                   }
                 }
               }
             },
-            "description": "The business has been restricted from Merchant Customers."
+            "description": "The business has been restricted from Merchant Customers, or the `documentReference` was not issued to it."
           },
           "404": {
             "content": {
@@ -21324,6 +21366,20 @@
                     "value": {
                       "code": "409",
                       "description": "A KYC submission is already running for this customer"
+                    }
+                  },
+                  "example4": {
+                    "summary": "A proof of address is already waiting for review for this customer",
+                    "value": {
+                      "code": "409",
+                      "description": "A proof of address is already waiting for review for this customer"
+                    }
+                  },
+                  "example5": {
+                    "summary": "Another change to this customer is in progress. Please try again",
+                    "value": {
+                      "code": "409",
+                      "description": "Another change to this customer is in progress. Please try again"
                     }
                   }
                 }
@@ -21411,12 +21467,12 @@
               }
             }
           },
-          "description": "The IDs to verify",
+          "description": "The IDs to verify, or a proof of address",
           "required": true
         }
       },
       "get": {
-        "description": "Fetch the customer's KYC level and every ID check made for it, with any verification fees.",
+        "description": "Fetch the customer's KYC level and every ID check and proof of address made for it, newest first, with any verification fees.",
         "operationId": "Fetch customer KYC",
         "responses": {
           "200": {
@@ -22545,6 +22601,193 @@
         "tags": [
           "Customers"
         ]
+      }
+    },
+    "/v2/files": {
+      "post": {
+        "summary": "Upload a file",
+        "operationId": "Upload a file",
+        "description": "Upload a document, such as a customer's proof of address, and get a reference to send with it. The file must be a PDF, JPEG or PNG of at most 2 MB, and its name must end in `.pdf`, `.jpg`, `.jpeg` or `.png`. The reference only works for your business. Send the request as `multipart/form-data` and let your HTTP client set the `Content-Type` header, since it carries the boundary.",
+        "tags": [
+          "Customers"
+        ],
+        "parameters": [
+          {
+            "description": "The parent accountId of the business.",
+            "in": "header",
+            "name": "accountId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "890022ce-bae0-45c1-9b9d-ee7872e6ca27"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "The document."
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "description": "What the file is for.",
+                    "example": "PROOF_OF_ADDRESS"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "example": "00",
+                      "description": "Response Code"
+                    },
+                    "description": {
+                      "type": "string",
+                      "example": "SUCCESS",
+                      "description": "Response description"
+                    },
+                    "data": {
+                      "type": "string",
+                      "description": "The reference to the file. Send it as `proofOfAddress.documentReference`.",
+                      "example": "d1f4c2a87b3e4c5d9a612e8f.Jt0yq3Kx8vQ2mN5pR7sW1aZ4cE6gH9jL0bD3fU8xY2o"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "description",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "description": "The file was stored.",
+            "headers": {
+              "X-Rate-Limit-Limit": {
+                "description": "The number of allowed requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "40"
+                }
+              },
+              "X-Rate-Limit-Remaining": {
+                "description": "The number of remaining requests in the current period",
+                "schema": {
+                  "type": "string",
+                  "example": "39"
+                }
+              },
+              "X-Rate-Limit-Window": {
+                "description": "The specified rate limit window",
+                "schema": {
+                  "type": "string",
+                  "example": "1s"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "A file is required",
+                    "value": {
+                      "code": "400",
+                      "description": "A file is required"
+                    }
+                  },
+                  "example2": {
+                    "summary": "The uploaded file is empty",
+                    "value": {
+                      "code": "400",
+                      "description": "The uploaded file is empty"
+                    }
+                  },
+                  "example3": {
+                    "summary": "Unsupported file type — allowed: PDF, JPEG, PNG",
+                    "value": {
+                      "code": "400",
+                      "description": "Unsupported file type — allowed: PDF, JPEG, PNG"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "No file, an empty file, or a file type that isn't allowed."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationError"
+                }
+              }
+            },
+            "description": "The access_token provided to access the resource is missing or invalid."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "File exceeds the 2MB limit",
+                    "value": {
+                      "code": "413",
+                      "description": "File exceeds the 2MB limit"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The file is larger than 2 MB."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            },
+            "description": "The client has maxed out the number of calls within a time period on this resource."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Downstream system error."
+          }
+        }
       }
     }
   },
@@ -27731,11 +27974,11 @@
       },
       "SubmitMerchantCustomerKycRequest": {
         "type": "object",
-        "description": "Send the BVN, the NIN or both. An ID already verified for this customer can be left out, and is never looked up or charged again.",
+        "description": "Either `bvn` and/or `nin` with `dateOfBirth`, or `proofOfAddress`. Never both in one request. An ID already verified for this customer can be left out, and is never looked up or charged again.",
         "properties": {
           "dateOfBirth": {
             "type": "string",
-            "description": "The customer's date of birth, in the format `yyyy-MM-dd`. It must match the ID records.",
+            "description": "The customer's date of birth, in the format `yyyy-MM-dd`. It must match the ID records. Required with a BVN or NIN.",
             "example": "1990-04-17",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
@@ -27754,11 +27997,12 @@
             "pattern": "^\\d{11}$",
             "minLength": 11,
             "maxLength": 11
+          },
+          "proofOfAddress": {
+            "$ref": "#/components/schemas/MerchantCustomerProofOfAddress",
+            "description": "For a customer on `LEVEL_TWO`. Send it on its own, without `bvn`, `nin` or `dateOfBirth`."
           }
-        },
-        "required": [
-          "dateOfBirth"
-        ]
+        }
       },
       "CreateCustomerAccountRequest": {
         "type": "object",
@@ -27842,12 +28086,13 @@
           },
           "kycLevel": {
             "type": "string",
-            "description": "`LEVEL_ZERO` until the BVN passes, `LEVEL_ONE` with a verified BVN, `LEVEL_TWO` with a verified BVN and NIN.",
+            "description": "`LEVEL_ZERO` until the BVN passes, `LEVEL_ONE` with a verified BVN, `LEVEL_TWO` with a verified BVN and NIN. `LEVEL_THREE` once Nomba also approves a proof of address.",
             "example": "LEVEL_TWO",
             "enum": [
               "LEVEL_ZERO",
               "LEVEL_ONE",
-              "LEVEL_TWO"
+              "LEVEL_TWO",
+              "LEVEL_THREE"
             ]
           },
           "validationStatus": {
@@ -28040,7 +28285,7 @@
       },
       "MerchantCustomerKycSubmission": {
         "type": "object",
-        "description": "The check of one ID.",
+        "description": "The check of one ID, or one proof of address.",
         "properties": {
           "submissionRef": {
             "type": "string",
@@ -28054,16 +28299,17 @@
           },
           "idType": {
             "type": "string",
-            "description": "The ID checked.",
+            "description": "The ID checked, or `PROOF_OF_ADDRESS`.",
             "example": "BVN",
             "enum": [
               "BVN",
-              "NIN"
+              "NIN",
+              "PROOF_OF_ADDRESS"
             ]
           },
           "status": {
             "type": "string",
-            "description": "The result of the check.",
+            "description": "The result of the check. A proof of address is `PENDING` until Nomba reviews it, then `PASSED` or `FAILED`.",
             "example": "PASSED",
             "enum": [
               "PENDING",
@@ -28073,7 +28319,7 @@
           },
           "failureCode": {
             "type": "string",
-            "description": "Only when `status` is `FAILED`: why the check failed. `ID_NOT_FOUND`, `NAME_MISMATCH` and `DOB_MISMATCH` mean the ID or the details don't match; `ID_RESTRICTED` means the ID can't be used; `INSUFFICIENT_BALANCE` and `CHARGE_FAILED` mean the verification fee couldn't be taken; `VERIFICATION_UNAVAILABLE` and `COMPLETION_FAILED` mean the check couldn't finish and can be retried; `NOT_CHECKED` means the ID wasn't looked up or charged because an earlier check in the same request couldn't finish.",
+            "description": "Only when `status` is `FAILED`: why the check failed. `ID_NOT_FOUND`, `NAME_MISMATCH` and `DOB_MISMATCH` mean the ID or the details don't match; `ID_RESTRICTED` means the ID can't be used; `INSUFFICIENT_BALANCE` and `CHARGE_FAILED` mean the verification fee couldn't be taken; `VERIFICATION_UNAVAILABLE` and `COMPLETION_FAILED` mean the check couldn't finish and can be retried; `NOT_CHECKED` means the ID wasn't looked up or charged because an earlier check in the same request couldn't finish. On a `PROOF_OF_ADDRESS`, why Nomba rejected it: `DOCUMENT_UNREADABLE`, `DOCUMENT_EXPIRED`, `WRONG_DOCUMENT_TYPE`, `ADDRESS_MISMATCH`, `NAME_MISMATCH` or `OTHER`; see `rejectionReason`.",
             "enum": [
               "ID_NOT_FOUND",
               "NAME_MISMATCH",
@@ -28083,7 +28329,12 @@
               "INSUFFICIENT_BALANCE",
               "CHARGE_FAILED",
               "COMPLETION_FAILED",
-              "NOT_CHECKED"
+              "NOT_CHECKED",
+              "DOCUMENT_UNREADABLE",
+              "DOCUMENT_EXPIRED",
+              "WRONG_DOCUMENT_TYPE",
+              "ADDRESS_MISMATCH",
+              "OTHER"
             ]
           },
           "createdAt": {
@@ -28098,7 +28349,25 @@
           },
           "charge": {
             "$ref": "#/components/schemas/MerchantCustomerKycCharge",
-            "description": "The verification fee. Absent when the ID was not charged, for example a check that reused an earlier pass."
+            "description": "The verification fee. Absent when the ID was not charged, for example a check that reused an earlier pass. Never set on a `PROOF_OF_ADDRESS`."
+          },
+          "documentType": {
+            "type": "string",
+            "description": "Only on a `PROOF_OF_ADDRESS`: the kind of document.",
+            "example": "UTILITY_BILL",
+            "enum": [
+              "UTILITY_BILL",
+              "ACCOUNT_STATEMENT"
+            ]
+          },
+          "address": {
+            "$ref": "#/components/schemas/MerchantCustomerAddress",
+            "description": "Only on a `PROOF_OF_ADDRESS`: the address you sent."
+          },
+          "rejectionReason": {
+            "type": "string",
+            "description": "Only on a `FAILED` `PROOF_OF_ADDRESS`: Nomba's note on why it was rejected.",
+            "example": "The address on the bill does not match the address sent."
           }
         }
       },
@@ -28116,14 +28385,14 @@
           },
           "submissions": {
             "type": "array",
-            "description": "One per ID checked in this request, BVN first. An ID already verified isn't checked again, so it has no entry. When everything sent was already verified, these are the submissions of the latest request that passed.",
+            "description": "One per ID checked in this request, BVN first, or the one `PROOF_OF_ADDRESS` sent. An ID already verified isn't checked again, so it has no entry. When everything sent was already verified, these are the submissions of the latest request that passed.",
             "items": {
               "$ref": "#/components/schemas/MerchantCustomerKycSubmission"
             }
           },
           "message": {
             "type": "string",
-            "description": "What the customer's level is now and what to send next.",
+            "description": "What the customer's level is now and what to send next. For a proof of address: `Proof of address received. Nomba will review it.`",
             "example": "BVN verified. NIN verified. Customer is on Level 2."
           }
         }
@@ -28138,7 +28407,8 @@
             "enum": [
               "LEVEL_ZERO",
               "LEVEL_ONE",
-              "LEVEL_TWO"
+              "LEVEL_TWO",
+              "LEVEL_THREE"
             ]
           },
           "validationStatus": {
@@ -28153,7 +28423,7 @@
           },
           "submissions": {
             "type": "array",
-            "description": "Every ID check made for the customer, newest first.",
+            "description": "Every ID check and proof of address made for the customer, newest first.",
             "items": {
               "$ref": "#/components/schemas/MerchantCustomerKycSubmission"
             }
@@ -28220,6 +28490,81 @@
           "businessLimits": {
             "$ref": "#/components/schemas/CustomerAccountLimits",
             "description": "Your business's own tier limits for the product. Customer account limits can't be above them. Absent when your business has no tier limits."
+          }
+        }
+      },
+      "MerchantCustomerAddress": {
+        "type": "object",
+        "description": "The customer's address. The document must show it.",
+        "required": [
+          "line1",
+          "city",
+          "state",
+          "country"
+        ],
+        "properties": {
+          "line1": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Street address.",
+            "example": "12 Admiralty Way"
+          },
+          "line2": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Flat, floor or building.",
+            "example": "Flat 4"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Lekki"
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Lagos"
+          },
+          "postalCode": {
+            "type": "string",
+            "maxLength": 20,
+            "example": "106104"
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 country code.",
+            "example": "NG",
+            "minLength": 2,
+            "maxLength": 2
+          }
+        }
+      },
+      "MerchantCustomerProofOfAddress": {
+        "type": "object",
+        "description": "A document showing the customer's address, for review by Nomba.",
+        "required": [
+          "documentType",
+          "documentReference",
+          "address"
+        ],
+        "properties": {
+          "documentType": {
+            "type": "string",
+            "description": "The kind of document.",
+            "example": "UTILITY_BILL",
+            "enum": [
+              "UTILITY_BILL",
+              "ACCOUNT_STATEMENT"
+            ]
+          },
+          "documentReference": {
+            "type": "string",
+            "maxLength": 1024,
+            "description": "The `data` [Upload a file](/nomba-api-reference/customers/upload-a-file) returned for the document. Only the business that uploaded it can use it, and one document can prove the address of only one of your customers.",
+            "example": "d1f4c2a87b3e4c5d9a612e8f.Jt0yq3Kx8vQ2mN5pR7sW1aZ4cE6gH9jL0bD3fU8xY2o"
+          },
+          "address": {
+            "$ref": "#/components/schemas/MerchantCustomerAddress"
           }
         }
       }
