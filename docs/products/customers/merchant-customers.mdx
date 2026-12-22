@@ -233,11 +233,120 @@ A customer needs `LEVEL_ONE` to have a virtual account named after them, and `LE
 | `COMPLETION_FAILED` | The check couldn't be completed. Try again. |
 | `NOT_CHECKED` | This ID wasn't checked or charged, because an earlier check in the same request couldn't finish. |
 
+### Verify a customer's address
+
+A customer on `LEVEL_TWO` reaches `LEVEL_THREE` once Nomba approves a proof of address: a utility bill or account statement that shows the customer's address.
+
+**1. Upload the document.** `POST /v2/files` — [API reference](/nomba-api-reference/customers/upload-a-file)
+
+Send the file as `multipart/form-data`, in a field named `file`. It must be a PDF, JPEG or PNG of at most 2 MB, and its name must end in `.pdf`, `.jpg`, `.jpeg` or `.png`. Let your HTTP client set the `Content-Type` header, because it carries the multipart boundary.
+
+```bash Request
+curl -X POST https://api.nomba.com/v2/files \
+  -H "accountId: <your accountId>" \
+  -H "Authorization: Bearer <access_token>" \
+  -F "file=@utility-bill.pdf" \
+  -F "purpose=PROOF_OF_ADDRESS"
+```
+
+```json Response
+{
+  "code": "00",
+  "description": "SUCCESS",
+  "data": "d1f4c2a87b3e4c5d9a612e8f.Jt0yq3Kx8vQ2mN5pR7sW1aZ4cE6gH9jL0bD3fU8xY2o"
+}
+```
+
+`data` is the document's reference. Only your business can use it.
+
+**2. Send the proof of address.** `POST /v1/customers/{customerId}/kyc`, with `proofOfAddress` on its own:
+
+```json Request
+{
+  "proofOfAddress": {
+    "documentType": "UTILITY_BILL",
+    "documentReference": "d1f4c2a87b3e4c5d9a612e8f.Jt0yq3Kx8vQ2mN5pR7sW1aZ4cE6gH9jL0bD3fU8xY2o",
+    "address": {
+      "line1": "12 Admiralty Way",
+      "city": "Lekki",
+      "state": "Lagos",
+      "country": "NG"
+    }
+  }
+}
+```
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `proofOfAddress.documentType` | Yes | `UTILITY_BILL` or `ACCOUNT_STATEMENT`. |
+| `proofOfAddress.documentReference` | Yes | The `data` from step 1. |
+| `proofOfAddress.address.line1` | Yes | Street address, up to 200 characters. |
+| `proofOfAddress.address.line2` | No | Flat, floor or building, up to 200 characters. |
+| `proofOfAddress.address.city` | Yes | Up to 100 characters. |
+| `proofOfAddress.address.state` | Yes | Up to 100 characters. |
+| `proofOfAddress.address.postalCode` | No | Up to 20 characters. |
+| `proofOfAddress.address.country` | Yes | Two-letter country code, for example `NG`. |
+
+The response holds one submission with `idType` `PROOF_OF_ADDRESS` and `status` `PENDING`, and the `message` `Proof of address received. Nomba will review it.`
+
+```json Response
+{
+  "code": "00",
+  "description": "SUCCESS",
+  "data": {
+    "customer": {
+      "customerId": "3f0b6a52-8a1e-4f0e-9a43-1c2d5e7f9b10",
+      "customerName": "Ada Grace Obi",
+      "kycLevel": "LEVEL_TWO",
+      "lifecycleStatus": "ACTIVE"
+    },
+    "requestRef": "5d2e8a1f-7c3b-4e9d-a6f0-1b2c3d4e5f60",
+    "submissions": [
+      {
+        "submissionRef": "a7c3e9b1-2d4f-4a6e-8b0c-9d1e3f5a7b20",
+        "requestRef": "5d2e8a1f-7c3b-4e9d-a6f0-1b2c3d4e5f60",
+        "idType": "PROOF_OF_ADDRESS",
+        "status": "PENDING",
+        "documentType": "UTILITY_BILL",
+        "address": {
+          "line1": "12 Admiralty Way",
+          "city": "Lekki",
+          "state": "Lagos",
+          "country": "NG"
+        },
+        "createdAt": "2026-12-22T14:30:12",
+        "updatedAt": "2026-12-22T14:30:12"
+      }
+    ],
+    "message": "Proof of address received. Nomba will review it."
+  }
+}
+```
+
+**3. Wait for the review.** Read the result with [`GET /v1/customers/{customerId}/kyc`](#kyc-history). The proof's `status` becomes `PASSED`, and the customer's `kycLevel` becomes `LEVEL_THREE`, once Nomba approves it. If Nomba rejects it, `status` is `FAILED`, with a `failureCode` and a `rejectionReason`:
+
+| `failureCode` | Meaning |
+| --- | --- |
+| `DOCUMENT_UNREADABLE` | The document can't be read. |
+| `DOCUMENT_EXPIRED` | The document is too old. |
+| `WRONG_DOCUMENT_TYPE` | The document isn't a utility bill or account statement. |
+| `ADDRESS_MISMATCH` | The address on the document doesn't match the address sent. |
+| `NAME_MISMATCH` | The name on the document doesn't match `customerName`. |
+| `OTHER` | See `rejectionReason`. |
+
+How proof of address behaves:
+
+- **One proof waits at a time.** Sending the same document and address again returns the proof already waiting. Anything different returns `409` until it is decided.
+- **After a rejection, send a new one.** Upload a new document if the old one was the problem.
+- **One customer per document.** A document already used for another of your customers returns `400`. A document reference your business didn't upload returns `403`.
+- **No fee.** There is no charge for a proof of address.
+- **Nomba never returns the document.** Responses carry the document type and the address you sent, not the file.
+
 ### KYC history
 
 `GET /v1/customers/{customerId}/kyc` — [API reference](/nomba-api-reference/customers/fetch-customer-kyc)
 
-Returns the customer's `kycLevel` and `validationStatus`, and every submission with its charge.
+Returns the customer's `kycLevel` and `validationStatus`, and every submission, newest first: each ID check with its charge, and each proof of address with its `documentType`, `address` and, once rejected, `failureCode` and `rejectionReason`.
 
 ## Name a virtual account after a customer
 
