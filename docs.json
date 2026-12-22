@@ -327,6 +327,7 @@
               "nomba-api-reference/customers/fetch-a-customer",
               "nomba-api-reference/customers/update-a-customer",
               "nomba-api-reference/customers/close-a-customer",
+              "nomba-api-reference/customers/upload-a-file",
               "nomba-api-reference/customers/submit-customer-kyc",
               "nomba-api-reference/customers/fetch-customer-kyc",
               "nomba-api-reference/customers/create-a-customer-account",
