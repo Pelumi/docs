@@ -16,13 +16,13 @@ description: "Create and verify your own customers, and name virtual accounts af
     icon="id-card"
     href="/nomba-api-reference/customers/submit-customer-kyc"
   >
-    Verify your customer's BVN and NIN to raise their KYC level.
+    Verify your customer's BVN, NIN and address to raise their KYC level.
   </Card>
 </CardGroup>
 
 ## Introduction
 
-A merchant customer is one of **your** customers, recorded under your business on Nomba. You create the customer, verify their identity with a BVN and NIN, and then use the verified customer to:
+A merchant customer is one of **your** customers, recorded under your business on Nomba. You create the customer, verify their identity with a BVN and NIN (and their address, for Level 3), and then use the verified customer to:
 
 - name a virtual account after them, so payers see the customer's verified name, and
 - give them a [customer account](/docs/products/customers/customer-accounts), a sub-account of your business that holds the customer's money.
@@ -128,7 +128,9 @@ Only `email` and `phone` can change. Send just the fields you want to change.
 
 `POST /v1/customers/{customerId}/kyc` — [API reference](/nomba-api-reference/customers/submit-customer-kyc)
 
-Send the customer's date of birth with their BVN, their NIN, or both. The checks run while the request waits, and the response gives the result.
+The same endpoint takes every KYC step. Send either a BVN/NIN check or a [proof of address](#verify-a-customers-address), never both in one request.
+
+For a BVN/NIN check, send the customer's date of birth with their BVN, their NIN, or both. The checks run while the request waits, and the response gives the result.
 
 ```json Request
 {
@@ -140,20 +142,21 @@ Send the customer's date of birth with their BVN, their NIN, or both. The checks
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `dateOfBirth` | Yes | Format `yyyy-MM-dd`. |
+| `dateOfBirth` | Yes, with a BVN or NIN | Format `yyyy-MM-dd`. |
 | `bvn` | One of `bvn` or `nin` | 11 digits. |
 | `nin` | One of `bvn` or `nin` | 11 digits. |
 
 ### KYC levels
 
-The customer's level comes from the IDs they have verified:
+The customer's level comes from what they have verified:
 
-| Verified IDs | `kycLevel` |
+| Verified | `kycLevel` |
 | --- | --- |
-| None | `LEVEL_ZERO` |
+| Nothing | `LEVEL_ZERO` |
 | BVN | `LEVEL_ONE` |
 | BVN and NIN | `LEVEL_TWO` |
 | NIN only | `LEVEL_ZERO` (moves to `LEVEL_TWO` once the BVN passes) |
+| BVN, NIN and an approved proof of address | `LEVEL_THREE` |
 
 A customer needs `LEVEL_ONE` to have a virtual account named after them, and `LEVEL_TWO` to have a [customer account](/docs/products/customers/customer-accounts).
 
