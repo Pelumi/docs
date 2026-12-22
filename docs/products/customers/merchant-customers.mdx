@@ -394,7 +394,7 @@ Closing is safe to repeat. A closed customer can't be reopened, updated or verif
 | `accountName` | The name on the customer account, once it exists. |
 | `bvn` | The verified BVN. |
 | `nin` | The verified NIN. |
-| `kycLevel` | `LEVEL_ZERO`, `LEVEL_ONE` or `LEVEL_TWO`. See [KYC levels](#kyc-levels). |
+| `kycLevel` | `LEVEL_ZERO`, `LEVEL_ONE`, `LEVEL_TWO` or `LEVEL_THREE`. See [KYC levels](#kyc-levels). |
 | `validationStatus` | The latest KYC result: `PENDING`, `VALIDATED` or `FAILED`. |
 | `failureCode` | Why the latest KYC failed. See [Failure codes](#failure-codes). |
 | `failureReason` | A description of the failure. |
@@ -413,7 +413,11 @@ Errors use the standard response, with `code` set to the HTTP status and the rea
 | `400` | A field is missing or invalid. | `customerName must be the customer's full name, with at least a first and last name and no more than 100 characters. It may only contain letters, spaces, hyphens, apostrophes and periods` |
 | `400` | The customer is closing or closed. | `Customer is closing or closed` |
 | `400` | A verified ID or date of birth was changed. | `A BVN, NIN or date of birth can't be changed once it has been verified` |
-| `400` | KYC was sent without an ID. | `Send bvn, nin or both` |
+| `400` | KYC was sent with nothing to check. | `Send a BVN, a NIN or a proof of address.` |
+| `400` | KYC was sent with both an ID and a proof of address. | `Send a BVN/NIN or a proof of address, not both in one request.` |
+| `400` | A proof of address was sent for a customer not on `LEVEL_TWO`. | `Customer must pass BVN and NIN checks before a proof of address` |
+| `400` | The document is already used for another customer. | `This document is already used for another customer's proof of address` |
+| `403` | The document reference wasn't issued to your business. | `Invalid document reference for this account.` |
 | `400` | The close was refused, for example because the customer account still has a balance. | `The customer can't be closed: ...` |
 | `403` | Your business is restricted from using merchant customers. | `Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager.` |
 | `404` | The customer doesn't exist for your business. | `Customer not found` |
@@ -421,5 +425,6 @@ Errors use the standard response, with `code` set to the HTTP status and the rea
 | `409` | The reference belongs to a closed customer. | `customerReference belongs to a closed customer. Use a new reference` |
 | `409` | The ID belongs to another of your customers. | `bvn is already used by another customer` |
 | `409` | A KYC check is already running. | `A KYC submission is already running for this customer` |
+| `409` | A different proof of address is waiting for review. | `A proof of address is already waiting for review for this customer` |
 | `409` | Another change to the customer is in progress. | `Another change to this customer is in progress. Please try again` |
 | `503` | A dependency is briefly unavailable. Retry. | `Service is unavailable. Please try again` |
