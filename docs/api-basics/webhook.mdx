@@ -331,6 +331,10 @@ Use the same secret key and payload to generate a hash - HMAC signature.
 2. **Compare signatures** :
 Match your generated hash with the nomba-signature header we sent. If they’re the same, you can trust the webhook.
 
+<Note>
+  The `customer_address_approved` and `customer_address_rejected` events have no `merchant` or `transaction` object. Use an empty string for each field taken from them, and keep every colon. The string to sign is then `{event_type}:{requestId}:::::::{nomba-timestamp}`, with seven colons before the timestamp. Make sure your code doesn't fail when those objects are missing.
+</Note>
+
 The tab below contains sample code demonstrating how to calculate the HMAC signature and compare it with the signature sent via the webhook. 
 
 <Tabs>
