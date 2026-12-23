@@ -16,13 +16,13 @@ description: "Create and verify your own customers, and name virtual accounts af
     icon="id-card"
     href="/nomba-api-reference/customers/submit-customer-kyc"
   >
-    Verify your customer's BVN and NIN to raise their KYC level.
+    Verify your customer's BVN, NIN and address to raise their KYC level.
   </Card>
 </CardGroup>
 
 ## Introduction
 
-A merchant customer is one of **your** customers, recorded under your business on Nomba. You create the customer, verify their identity with a BVN and NIN, and then use the verified customer to:
+A merchant customer is one of **your** customers, recorded under your business on Nomba. You create the customer, verify their identity with a BVN and NIN (and their address, for Level 3), and then use the verified customer to:
 
 - name a virtual account after them, so payers see the customer's verified name, and
 - give them a [customer account](/docs/products/customers/customer-accounts), a sub-account of your business that holds the customer's money.
@@ -128,7 +128,9 @@ Only `email` and `phone` can change. Send just the fields you want to change.
 
 `POST /v1/customers/{customerId}/kyc` — [API reference](/nomba-api-reference/customers/submit-customer-kyc)
 
-Send the customer's date of birth with their BVN, their NIN, or both. The checks run while the request waits, and the response gives the result.
+The same endpoint takes every KYC step. Send either a BVN/NIN check or a [proof of address](#verify-a-customers-address), never both in one request.
+
+For a BVN/NIN check, send the customer's date of birth with their BVN, their NIN, or both. The checks run while the request waits, and the response gives the result.
 
 ```json Request
 {
@@ -140,20 +142,21 @@ Send the customer's date of birth with their BVN, their NIN, or both. The checks
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `dateOfBirth` | Yes | Format `yyyy-MM-dd`. |
+| `dateOfBirth` | Yes, with a BVN or NIN | Format `yyyy-MM-dd`. |
 | `bvn` | One of `bvn` or `nin` | 11 digits. |
 | `nin` | One of `bvn` or `nin` | 11 digits. |
 
 ### KYC levels
 
-The customer's level comes from the IDs they have verified:
+The customer's level comes from what they have verified:
 
-| Verified IDs | `kycLevel` |
+| Verified | `kycLevel` |
 | --- | --- |
-| None | `LEVEL_ZERO` |
+| Nothing | `LEVEL_ZERO` |
 | BVN | `LEVEL_ONE` |
 | BVN and NIN | `LEVEL_TWO` |
 | NIN only | `LEVEL_ZERO` (moves to `LEVEL_TWO` once the BVN passes) |
+| BVN, NIN and an approved proof of address | `LEVEL_THREE` |
 
 A customer needs `LEVEL_ONE` to have a virtual account named after them, and `LEVEL_TWO` to have a [customer account](/docs/products/customers/customer-accounts).
 
@@ -230,11 +233,120 @@ A customer needs `LEVEL_ONE` to have a virtual account named after them, and `LE
 | `COMPLETION_FAILED` | The check couldn't be completed. Try again. |
 | `NOT_CHECKED` | This ID wasn't checked or charged, because an earlier check in the same request couldn't finish. |
 
+### Verify a customer's address
+
+A customer on `LEVEL_TWO` reaches `LEVEL_THREE` once Nomba approves a proof of address: a utility bill or account statement that shows the customer's address.
+
+**1. Upload the document.** `POST /v2/files` — [API reference](/nomba-api-reference/customers/upload-a-file)
+
+Send the file as `multipart/form-data`, in a field named `file`. It must be a PDF, JPEG or PNG of at most 2 MB, and its name must end in `.pdf`, `.jpg`, `.jpeg` or `.png`. Let your HTTP client set the `Content-Type` header, because it carries the multipart boundary.
+
+```bash Request
+curl -X POST https://api.nomba.com/v2/files \
+  -H "accountId: <your accountId>" \
+  -H "Authorization: Bearer <access_token>" \
+  -F "file=@utility-bill.pdf" \
+  -F "purpose=PROOF_OF_ADDRESS"
+```
+
+```json Response
+{
+  "code": "00",
+  "description": "SUCCESS",
+  "data": "d1f4c2a87b3e4c5d9a612e8f.Jt0yq3Kx8vQ2mN5pR7sW1aZ4cE6gH9jL0bD3fU8xY2o"
+}
+```
+
+`data` is the document's reference. Only your business can use it.
+
+**2. Send the proof of address.** `POST /v1/customers/{customerId}/kyc`, with `proofOfAddress` on its own:
+
+```json Request
+{
+  "proofOfAddress": {
+    "documentType": "UTILITY_BILL",
+    "documentReference": "d1f4c2a87b3e4c5d9a612e8f.Jt0yq3Kx8vQ2mN5pR7sW1aZ4cE6gH9jL0bD3fU8xY2o",
+    "address": {
+      "line1": "12 Admiralty Way",
+      "city": "Lekki",
+      "state": "Lagos",
+      "country": "NG"
+    }
+  }
+}
+```
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `proofOfAddress.documentType` | Yes | `UTILITY_BILL` or `ACCOUNT_STATEMENT`. |
+| `proofOfAddress.documentReference` | Yes | The `data` from step 1. |
+| `proofOfAddress.address.line1` | Yes | Street address, up to 200 characters. |
+| `proofOfAddress.address.line2` | No | Flat, floor or building, up to 200 characters. |
+| `proofOfAddress.address.city` | Yes | Up to 100 characters. |
+| `proofOfAddress.address.state` | Yes | Up to 100 characters. |
+| `proofOfAddress.address.postalCode` | No | Up to 20 characters. |
+| `proofOfAddress.address.country` | Yes | Two-letter country code, for example `NG`. |
+
+The response holds one submission with `idType` `PROOF_OF_ADDRESS` and `status` `PENDING`, and the `message` `Proof of address received. Nomba will review it.`
+
+```json Response
+{
+  "code": "00",
+  "description": "SUCCESS",
+  "data": {
+    "customer": {
+      "customerId": "3f0b6a52-8a1e-4f0e-9a43-1c2d5e7f9b10",
+      "customerName": "Ada Grace Obi",
+      "kycLevel": "LEVEL_TWO",
+      "lifecycleStatus": "ACTIVE"
+    },
+    "requestRef": "5d2e8a1f-7c3b-4e9d-a6f0-1b2c3d4e5f60",
+    "submissions": [
+      {
+        "submissionRef": "a7c3e9b1-2d4f-4a6e-8b0c-9d1e3f5a7b20",
+        "requestRef": "5d2e8a1f-7c3b-4e9d-a6f0-1b2c3d4e5f60",
+        "idType": "PROOF_OF_ADDRESS",
+        "status": "PENDING",
+        "documentType": "UTILITY_BILL",
+        "address": {
+          "line1": "12 Admiralty Way",
+          "city": "Lekki",
+          "state": "Lagos",
+          "country": "NG"
+        },
+        "createdAt": "2026-12-22T14:30:12",
+        "updatedAt": "2026-12-22T14:30:12"
+      }
+    ],
+    "message": "Proof of address received. Nomba will review it."
+  }
+}
+```
+
+**3. Wait for the review.** Read the result with [`GET /v1/customers/{customerId}/kyc`](#kyc-history). The proof's `status` becomes `PASSED`, and the customer's `kycLevel` becomes `LEVEL_THREE`, once Nomba approves it. If Nomba rejects it, `status` is `FAILED`, with a `failureCode` and a `rejectionReason`:
+
+| `failureCode` | Meaning |
+| --- | --- |
+| `DOCUMENT_UNREADABLE` | The document can't be read. |
+| `DOCUMENT_EXPIRED` | The document is too old. |
+| `WRONG_DOCUMENT_TYPE` | The document isn't a utility bill or account statement. |
+| `ADDRESS_MISMATCH` | The address on the document doesn't match the address sent. |
+| `NAME_MISMATCH` | The name on the document doesn't match `customerName`. |
+| `OTHER` | See `rejectionReason`. |
+
+How proof of address behaves:
+
+- **One proof waits at a time.** Sending the same document and address again returns the proof already waiting. Anything different returns `409` until it is decided.
+- **After a rejection, send a new one.** Upload a new document if the old one was the problem.
+- **One customer per document.** A document already used for another of your customers returns `400`. A document reference your business didn't upload returns `403`.
+- **No fee.** There is no charge for a proof of address.
+- **Nomba never returns the document.** Responses carry the document type and the address you sent, not the file.
+
 ### KYC history
 
 `GET /v1/customers/{customerId}/kyc` — [API reference](/nomba-api-reference/customers/fetch-customer-kyc)
 
-Returns the customer's `kycLevel` and `validationStatus`, and every submission with its charge.
+Returns the customer's `kycLevel` and `validationStatus`, and every submission, newest first: each ID check with its charge, and each proof of address with its `documentType`, `address` and, once rejected, `failureCode` and `rejectionReason`.
 
 ## Name a virtual account after a customer
 
@@ -282,7 +394,7 @@ Closing is safe to repeat. A closed customer can't be reopened, updated or verif
 | `accountName` | The name on the customer account, once it exists. |
 | `bvn` | The verified BVN. |
 | `nin` | The verified NIN. |
-| `kycLevel` | `LEVEL_ZERO`, `LEVEL_ONE` or `LEVEL_TWO`. See [KYC levels](#kyc-levels). |
+| `kycLevel` | `LEVEL_ZERO`, `LEVEL_ONE`, `LEVEL_TWO` or `LEVEL_THREE`. See [KYC levels](#kyc-levels). |
 | `validationStatus` | The latest KYC result: `PENDING`, `VALIDATED` or `FAILED`. |
 | `failureCode` | Why the latest KYC failed. See [Failure codes](#failure-codes). |
 | `failureReason` | A description of the failure. |
@@ -301,7 +413,11 @@ Errors use the standard response, with `code` set to the HTTP status and the rea
 | `400` | A field is missing or invalid. | `customerName must be the customer's full name, with at least a first and last name and no more than 100 characters. It may only contain letters, spaces, hyphens, apostrophes and periods` |
 | `400` | The customer is closing or closed. | `Customer is closing or closed` |
 | `400` | A verified ID or date of birth was changed. | `A BVN, NIN or date of birth can't be changed once it has been verified` |
-| `400` | KYC was sent without an ID. | `Send bvn, nin or both` |
+| `400` | KYC was sent with nothing to check. | `Send a BVN, a NIN or a proof of address.` |
+| `400` | KYC was sent with both an ID and a proof of address. | `Send a BVN/NIN or a proof of address, not both in one request.` |
+| `400` | A proof of address was sent for a customer not on `LEVEL_TWO`. | `Customer must pass BVN and NIN checks before a proof of address` |
+| `400` | The document is already used for another customer. | `This document is already used for another customer's proof of address` |
+| `403` | The document reference wasn't issued to your business. | `Invalid document reference for this account.` |
 | `400` | The close was refused, for example because the customer account still has a balance. | `The customer can't be closed: ...` |
 | `403` | Your business is restricted from using merchant customers. | `Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager.` |
 | `404` | The customer doesn't exist for your business. | `Customer not found` |
@@ -309,5 +425,6 @@ Errors use the standard response, with `code` set to the HTTP status and the rea
 | `409` | The reference belongs to a closed customer. | `customerReference belongs to a closed customer. Use a new reference` |
 | `409` | The ID belongs to another of your customers. | `bvn is already used by another customer` |
 | `409` | A KYC check is already running. | `A KYC submission is already running for this customer` |
+| `409` | A different proof of address is waiting for review. | `A proof of address is already waiting for review for this customer` |
 | `409` | Another change to the customer is in progress. | `Another change to this customer is in progress. Please try again` |
 | `503` | A dependency is briefly unavailable. Retry. | `Service is unavailable. Please try again` |
