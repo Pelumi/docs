@@ -21652,7 +21652,7 @@
     },
     "/v1/customers/{customerId}/wallet": {
       "post": {
-        "description": "Create the customer's customer account, in the currencies you ask for: `NGN`, `USDT` and `USDC`. It is a sub-account of your business, returned as `customerAccountId`. The customer must be `ACTIVE` and on KYC `LEVEL_TWO`, and your business must be enabled for Customer Accounts. Every customer account holds NGN, so a customer without one gets NGN first and then any other currency you ask for. With no body, the account is created in NGN. Calling again with a currency the account doesn't hold yet adds it; currencies it already holds are left as they are. A currency that can't be added this time comes back in `failedCurrencies` without failing the others: call again to retry it. The account is active once created. Creating one counts towards your Customer Accounts tier limits; adding a currency to an existing account doesn't.",
+        "description": "Create the customer's customer account, in the currencies you ask for: `NGN`, `USDT` and `USDC`. It is a sub-account of your business, returned as `customerAccountId`. The customer must be `ACTIVE` and on KYC `LEVEL_THREE`, and your business must be enabled for Customer Accounts. Every customer account holds NGN, so a customer without one gets NGN first and then any other currency you ask for. With no body, the account is created in NGN. Calling again with a currency the account doesn't hold yet adds it; currencies it already holds are left as they are. A currency that can't be added this time comes back in `failedCurrencies` without failing the others: call again to retry it. The account is active once created. Creating one counts towards your Customer Accounts tier limits; adding a currency to an existing account doesn't.",
         "operationId": "Create a customer account",
         "requestBody": {
           "required": false,
@@ -21726,10 +21726,10 @@
                 },
                 "examples": {
                   "example1": {
-                    "summary": "Customer must be on KYC Level 2 to have a wallet",
+                    "summary": "Customer must be on KYC Level 3 to have a wallet",
                     "value": {
                       "code": "400",
-                      "description": "Customer must be on KYC Level 2 to have a wallet"
+                      "description": "Customer must be on KYC Level 3 to have a wallet"
                     }
                   },
                   "example2": {
