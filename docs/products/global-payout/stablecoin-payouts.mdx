@@ -1,0 +1,329 @@
+---
+title: 'Stablecoin Payouts'
+description: 'Send USDT or USDC to an on-chain wallet address with the Nomba Global Payout API'
+---
+
+Send USDT or USDC to a wallet address with the same [Authorize Transfer](/docs/products/global-payout/authorize-transfer) endpoint you use for bank payouts. Set `paymentMethod` to `crypto_wallet` and pass the wallet in `cryptoDestination`.
+
+<Note>
+  Stablecoin payouts are not generally available yet. They are switched on per business, on top of Global Payout access. Contact your account manager to request access. Without it, the endpoint returns `403`.
+</Note>
+
+<Warning>
+  A completed on-chain transfer cannot be reversed. Check the wallet address and network before you send.
+</Warning>
+
+## What you can send
+
+| Receiver gets | Networks (`blockchain`) | Pay from (`sourceCurrency`) |
+|---|---|---|
+| `USDT` | `TRON`, `ETH` | `USDT` or `NGN` |
+| `USDC` | `ETH`, `POLYGON` | `USDC` |
+
+- `sourceCurrency` decides which wallet pays. With `NGN`, we exchange your naira to USDT and then send it.
+- The minimum is 5 USDT or 5 USDC, with at most 6 decimal places. A maximum per payout also applies.
+- Stablecoin payouts are available to Nigerian accounts, so `sourceCountryIsoCode` must be `NG`.
+
+## `amount` is what the receiver gets
+
+<Warning>
+  For bank payouts, `amount` is what you spend. For stablecoin payouts, `amount` is the USDT or USDC **the receiver gets**, even when you pay from NGN. `"amount": 50` with `"sourceCurrency": "NGN"` sends 50 USDT, not ₦50.
+</Warning>
+
+When you pay from `NGN`, you must also send `destinationAmount`, equal to `amount`, to confirm this. The request is refused if they differ.
+
+Fees are charged on top of `amount`. When you pay from NGN, we exchange slightly more than the payout needs, so that a small price movement does not stop it. Whatever is left stays in your USDT wallet and is reported as `surplusAmount`.
+
+## Send a payout
+
+<CodeGroup>
+```bash Pay from NGN
+curl --request POST \
+  --url https://api.nomba.com/v1/global-payout/transfer/authorize \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --header 'accountId: <accountId>' \
+  --data '{
+    "amount": 50,
+    "destinationAmount": 50,
+    "sourceCurrency": "NGN",
+    "destinationCurrency": "USDT",
+    "sourceCountryIsoCode": "NG",
+    "destinationCountryIsoCode": "NG",
+    "paymentMethod": "crypto_wallet",
+    "idempotencyKey": "5e246f9a-3e79-4b11-92f1-dbd98b53b308",
+    "cryptoDestination": {
+      "walletAddress": "<TRON wallet address>",
+      "blockchain": "TRON"
+    }
+  }'
+```
+
+```bash Pay from USDC
+curl --request POST \
+  --url https://api.nomba.com/v1/global-payout/transfer/authorize \
+  --header 'Authorization: Bearer <token>' \
+  --header 'Content-Type: application/json' \
+  --header 'accountId: <accountId>' \
+  --data '{
+    "amount": 50,
+    "sourceCurrency": "USDC",
+    "destinationCurrency": "USDC",
+    "sourceCountryIsoCode": "NG",
+    "destinationCountryIsoCode": "NG",
+    "paymentMethod": "crypto_wallet",
+    "idempotencyKey": "0b7c1c52-6b0e-4c0c-9a63-0c6f5f0a7d11",
+    "cryptoDestination": {
+      "walletAddress": "<Polygon wallet address>",
+      "blockchain": "POLYGON"
+    }
+  }'
+```
+
+```json Response
+{
+  "code": "00",
+  "description": "Successful",
+  "status": true,
+  "data": {
+    "wtTransactionId": "01kky197w3xc6wyjenpc5r0tnp",
+    "coreTransactionId": "",
+    "status": "PROCESSING",
+    "coreStatus": "PROCESSING",
+    "type": "TRANSFER",
+    "prettyStatus": "Processing",
+    "idempotencyKey": "5e246f9a-3e79-4b11-92f1-dbd98b53b308",
+    "idempotentReplay": false,
+    "cryptoPayout": {
+      "status": "PENDING",
+      "destinationAmount": "50.000000",
+      "destinationCurrency": "USDT",
+      "blockchain": "TRON",
+      "walletAddress": "<TRON wallet address>",
+      "quotedServiceFee": "1.000000",
+      "quotedServiceFeeVat": "0.075000",
+      "quotedServiceFeeCurrency": "USDT"
+    }
+  }
+}
+```
+</CodeGroup>
+
+#### Request body
+
+<ParamField body="amount" type="number" required>
+  The USDT or USDC the receiver gets.
+</ParamField>
+
+<ParamField body="destinationAmount" type="number">
+  Must equal `amount`. Required when `sourceCurrency` is `NGN`, optional otherwise.
+</ParamField>
+
+<ParamField body="sourceCurrency" type="string" required>
+  The wallet that pays: `NGN`, `USDT` or `USDC`.
+</ParamField>
+
+<ParamField body="destinationCurrency" type="string" required>
+  `USDT` or `USDC`. Must be `USDT` when you pay from NGN, and the same as `sourceCurrency` otherwise.
+</ParamField>
+
+<ParamField body="sourceCountryIsoCode" type="string" required>
+  Must be `NG`.
+</ParamField>
+
+<ParamField body="destinationCountryIsoCode" type="string" required>
+  ISO 3166-1 alpha-2 country code of the recipient (e.g., `NG`).
+</ParamField>
+
+<ParamField body="paymentMethod" type="string" required>
+  Must be `crypto_wallet`.
+</ParamField>
+
+<ParamField body="idempotencyKey" type="string" required>
+  Your own unique key for this payout, up to 128 characters. Unlike bank payouts, it is required here. See [Retrying safely](#retrying-safely).
+</ParamField>
+
+<ParamField body="cryptoDestination" type="object" required>
+  Where the stablecoin goes.
+  <Expandable title="object">
+    <ParamField body="walletAddress" type="string" required>
+      The receiver's wallet address on the chosen network.
+    </ParamField>
+    <ParamField body="blockchain" type="string" required>
+      `TRON`, `ETH` or `POLYGON`. See [What you can send](#what-you-can-send).
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="receiverName" type="string">
+  Full name of the recipient.
+</ParamField>
+
+<ParamField body="narration" type="string">
+  Description for the payout.
+</ParamField>
+
+The request is refused if you send `callbackUrl`, `lockedExchangeRateId`, `meta`, a `memo` in `cryptoDestination`, or any bank field: `accountNumber`, `institutionCode`, `institutionName`, `accountType`, `bankAccountType`, `bankAddress`, `bankCity`, `bankState`, `bankZipCode`, `purposeOfPayment` or `beneficiary`.
+
+## Track a payout
+
+Call [Fetch Transaction](/docs/products/global-payout/fetch-transaction) with the `wtTransactionId` from the response. The lookup returns the same ID as `transactionId`.
+
+<CodeGroup>
+```json Paid from NGN
+{
+  "code": "00",
+  "description": "Successful",
+  "status": true,
+  "data": {
+    "transactionId": "01kky197w3xc6wyjenpc5r0tnp",
+    "status": "DESTINATION_CREDITED",
+    "type": "TRANSFER",
+    "sourceAmount": 77003.10,
+    "sourceCurrency": "NGN",
+    "destinationAmount": 50.000000,
+    "destinationCurrency": "USDT",
+    "sourceDebited": true,
+    "destinationCredited": true,
+    "sourceRefunded": false,
+    "idempotencyKey": "5e246f9a-3e79-4b11-92f1-dbd98b53b308",
+    "cryptoPayout": {
+      "status": "SUCCESS",
+      "destinationAmount": "50.000000",
+      "destinationCurrency": "USDT",
+      "blockchain": "TRON",
+      "walletAddress": "<TRON wallet address>",
+      "txHash": "<transaction hash>",
+      "scanUrl": "https://tronscan.org/#/transaction/<transaction hash>",
+      "ngnExchanged": "77003.10",
+      "ngnFee": "53.75",
+      "ngnTotalDebited": "77056.85",
+      "exchangedAmount": "51.335400",
+      "exchangeRate": "1500.000000",
+      "quotedServiceFee": "1.000000",
+      "quotedServiceFeeVat": "0.075000",
+      "quotedServiceFeeCurrency": "USDT",
+      "surplusAmount": "0.255400"
+    }
+  }
+}
+```
+</CodeGroup>
+
+<Tip>
+  Use `cryptoPayout.status` for the outcome. The top-level `status` is the transaction's processing state and uses other values.
+</Tip>
+
+| `cryptoPayout.status` | Meaning |
+|---|---|
+| `PENDING` | The payout is being processed. |
+| `SUCCESS` | The stablecoin was sent. `txHash` identifies the on-chain transfer. |
+| `FAILED` | The payout did not go through. See `failureReason` and `refundedTo`. |
+
+### `cryptoPayout`
+
+Amounts are decimal strings. A field that is not known yet, or does not apply, is left out.
+
+<ResponseField name="status" type="string" required>
+  `PENDING`, `SUCCESS` or `FAILED`.
+</ResponseField>
+
+<ResponseField name="failureReason" type="string">
+  Why the payout failed.
+</ResponseField>
+
+<ResponseField name="refundedTo" type="string">
+  Where your money is after a failure. `SOURCE_WALLET` is the wallet that paid. `USDT_WALLET` means your NGN had already been exchanged, so the money is in your USDT wallet.
+</ResponseField>
+
+<ResponseField name="destinationAmount" type="string">
+  What the receiver gets, in `destinationCurrency`.
+</ResponseField>
+
+<ResponseField name="destinationCurrency" type="string">
+  `USDT` or `USDC`.
+</ResponseField>
+
+<ResponseField name="blockchain" type="string">
+  The network used.
+</ResponseField>
+
+<ResponseField name="walletAddress" type="string">
+  The receiver's wallet address.
+</ResponseField>
+
+<ResponseField name="txHash" type="string">
+  The on-chain transaction hash, once the transfer has been submitted. It can appear while the payout is still `PENDING`.
+</ResponseField>
+
+<ResponseField name="scanUrl" type="string">
+  Block explorer link for `txHash`.
+</ResponseField>
+
+The fields below are only for payouts paid from NGN. The exchange figures appear once the exchange has settled.
+
+<ResponseField name="ngnExchanged" type="string">
+  NGN exchanged, without the fee.
+</ResponseField>
+
+<ResponseField name="ngnFee" type="string">
+  NGN fee for the exchange, VAT included.
+</ResponseField>
+
+<ResponseField name="ngnTotalDebited" type="string">
+  All the NGN debited: `ngnExchanged` plus `ngnFee`.
+</ResponseField>
+
+<ResponseField name="exchangedAmount" type="string">
+  The stablecoin the exchange credited to your wallet.
+</ResponseField>
+
+<ResponseField name="exchangeRate" type="string">
+  NGN per unit of stablecoin, without the fee.
+</ResponseField>
+
+<ResponseField name="quotedServiceFee" type="string">
+  The transfer fee quoted when the payout was made, without VAT, in `quotedServiceFeeCurrency`. The fee charged can differ.
+</ResponseField>
+
+<ResponseField name="quotedServiceFeeVat" type="string">
+  VAT on `quotedServiceFee`, as quoted.
+</ResponseField>
+
+<ResponseField name="surplusAmount" type="string">
+  Stablecoin left in your wallet after the payout. After a failure, all of `exchangedAmount`.
+</ResponseField>
+
+## Webhook
+
+Subscribe to the `global_payout` event to be told the outcome. It is the only notification for stablecoin payouts, because `callbackUrl` is not supported.
+
+The payload has the usual `global_payout` fields, plus these when they apply:
+
+| Field | Meaning |
+|---|---|
+| `currency` | Currency of `destinationAmount` |
+| `sourceCurrency` | Currency of `sourceAmount`, for payouts paid from NGN |
+| `blockchain` | Network the payout was sent on |
+| `txHash`, `scanUrl` | On-chain transaction and explorer link, once sent |
+| `failureReason` | Why the payout failed |
+| `refundedTo` | Where your money is after a failure: `SOURCE_WALLET` or `USDT_WALLET` |
+
+## Retrying safely
+
+<Warning>
+  Never create a new `idempotencyKey` because of a `503` or a timeout. The first attempt may still go through, and a new key can pay twice.
+</Warning>
+
+| Response | What it means | What to do |
+|---|---|---|
+| `200` | The payout as it is now. It can already be `FAILED`. | Read `cryptoPayout.status`. |
+| `400` | This request was refused and created no payout. An earlier call with the same key may still have created one. | Fix the request. After an earlier `503` or timeout, keep the same key. |
+| `403` | Your business does not have access to this kind of payout right now. It says nothing about an earlier attempt. | Request access. Look up any earlier payout with Fetch Transaction. |
+| `503` or a timeout | The outcome is not known. | Send the same request again with the **same** key. |
+
+Sending the same key again returns the original payout with `idempotentReplay: true`. A payout that failed replays as failed: once you have confirmed `FAILED`, use a new key to try again.
+
+## Test in the sandbox
+
+The sandbox applies the same request rules but moves no money. Every payout starts as `PENDING` and reads `SUCCESS` when you look it up. The lookup always returns a sample payout of 50, whatever amount you sent.

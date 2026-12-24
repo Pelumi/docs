@@ -76,3 +76,7 @@ curl --request GET \
 <ResponseField name="idempotencyKey" type="string">
   The `idempotencyKey` sent when the transfer was authorized, so you can reconcile against your own reference. Empty if none was sent. See [Retrying safely](/docs/products/global-payout/authorize-transfer#retrying-safely).
 </ResponseField>
+
+<ResponseField name="cryptoPayout" type="object">
+  Only for stablecoin payouts. Use its `status` for the outcome. See [Stablecoin Payouts](/docs/products/global-payout/stablecoin-payouts#track-a-payout).
+</ResponseField>
