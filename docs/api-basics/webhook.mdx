@@ -48,7 +48,7 @@ To set up your webhooks, navigate to 'Developer' and click on 'Webhook Setup'. O
 
 - **Payout Success**  `payout_success` : Triggered when a payment is successfully debited from your account, e.g., funds transfer, bill payment.
 
-- **Payment Failed** `payment_failed` : Triggered when a proposed payment attempt fails.
+- **Payment Failed** `payment_failed` : Triggered when a proposed payment attempt fails, e.g., a declined card payment, or a transfer into one of your virtual accounts that Nomba rejects. See [Rejected virtual account inflows](#rejected-virtual-account-inflows) for the reasons.
 
 - **Payment Reversal**  `payment_reversal` : Triggered when a payment is reversed from your account back to the customer’s account.
 
@@ -217,6 +217,41 @@ The content of the payload is a JSON object and it gives details about the event
 }
 ```
 
+```json expandable Payment Failed (Virtual Account)
+{
+    "event_type": "payment_failed",
+    "requestId": "c4a7e2d9-3f1b-4e8a-9d26-7b5e1f0a8c43",
+    "data": {
+        "transaction": {
+            "transactionId": "",
+            "type": "vact_transfer",
+            "originatingFrom": "NIP",
+            "transactionAmount": 150000.0,
+            "fee": 0,
+            "time": "2025-10-14T16:35:24.612948077Z",
+            "aliasAccountNumber": "8601234567",
+            "aliasAccountReference": "your-account-ref-001",
+            "aliasAccountType": "VIRTUAL_ACCOUNT",
+            "aliasAccountName": "ACME/JOHN DOE",
+            "responseCode": "07",
+            "responseCodeMessage": "VIRTUAL_ACCOUNT_EXPIRED",
+            "sessionId": "000027251014173536070377123456",
+            "narration": "Wallet top up"
+        },
+        "terminal": {},
+        "customer": {
+            "senderName": "JANE DOE",
+            "bankCode": "000027",
+            "bankName": "Globus Bank",
+            "accountNumber": "3000001234"
+        },
+        "merchant": {
+            "userId": "5f2d8a14-7c3b-4e96-a1d0-89e9b3c6f2a7"
+        }
+    }
+}
+```
+
 ```json expandable Payout Refund
 {
     "event_type": "payout_refund",
@@ -282,6 +317,21 @@ The content of the payload is a JSON object and it gives details about the event
 }
 ```
 </CodeGroup>
+
+### Rejected virtual account inflows
+
+When Nomba declines a transfer into one of your virtual accounts, you receive a `payment_failed` webhook, plus one at the account's `callbackUrl` if it has one. `transactionId` is empty because no transaction is created; use `sessionId` to identify the transfer. `responseCodeMessage` gives the reason:
+
+| `responseCodeMessage`               | `responseCode` | Meaning                                                                       |
+| ----------------------------------- | -------------- | ----------------------------------------------------------------------------- |
+| `VIRTUAL_ACCOUNT_EXPIRED`           | `07`           | The virtual account has expired                                               |
+| `ACCOUNT_LOCKED`                    | `07`           | The virtual account is locked                                                 |
+| `ACCOUNT_NAME_MISMATCH`             | `08`           | The account name the sender's bank sent doesn't match the virtual account name |
+| `SOURCE_ACCOUNT_NAME_MISMATCH`      | `08`           | `restrictInflowToAccountName` is `true` and the sender name doesn't match      |
+| `SINGLE_TRANSACTION_LIMIT_EXCEEDED` | `13`           | The amount is above the single transaction limit                              |
+| `DUPLICATE_TRANSACTION`             | `26`           | A transfer with the same session ID was already received                      |
+| `ACCOUNT_RESTRICTED`                | `57`           | The account isn't allowed to receive this transfer                            |
+| `DAILY_LIMIT_EXCEEDED`              | `61`           | The amount takes the account over its daily inflow limit                      |
 
 ## Webhook signature verification
 
