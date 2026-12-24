@@ -6,7 +6,7 @@ description: 'Send USDT or USDC to an on-chain wallet address with the Nomba Glo
 Send USDT or USDC to a wallet address with the same [Authorize Transfer](/docs/products/global-payout/authorize-transfer) endpoint you use for bank payouts. Set `paymentMethod` to `crypto_wallet` and pass the wallet in `cryptoDestination`.
 
 <Note>
-  Stablecoin payouts are not generally available yet. They are switched on per business, on top of Global Payout access. Contact your account manager to request access. Without it, the endpoint returns `403`.
+  Stablecoin payouts use the same access as other Global Payout transfers. If your business already has Global Payout access, there is nothing else to request. Without it, the endpoint returns `403`.
 </Note>
 
 <Warning>
@@ -319,7 +319,7 @@ The payload has the usual `global_payout` fields, plus these when they apply:
 |---|---|---|
 | `200` | The payout as it is now. It can already be `FAILED`. | Read `cryptoPayout.status`. |
 | `400` | This request was refused and created no payout. An earlier call with the same key may still have created one. | Fix the request. After an earlier `503` or timeout, keep the same key. |
-| `403` | Your business does not have access to this kind of payout right now. It says nothing about an earlier attempt. | Request access. Look up any earlier payout with Fetch Transaction. |
+| `403` | Your business does not have Global Payout access right now. It says nothing about an earlier attempt. | Contact your account manager. Look up any earlier payout with Fetch Transaction. |
 | `503` or a timeout | The outcome is not known. | Send the same request again with the **same** key. |
 
 Sending the same key again returns the original payout with `idempotentReplay: true`. A payout that failed replays as failed: once you have confirmed `FAILED`, use a new key to try again.
