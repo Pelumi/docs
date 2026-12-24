@@ -24945,7 +24945,7 @@
           },
           "merchantCustomerRef": {
             "type": "string",
-            "description": "The `customerReference` of one of your merchant customers. The virtual account is then named `<your business prefix>/<customer name>` from the customer's `customerName`, and `accountName` is not needed (if sent, it must still be a valid name, but the customer's name is used). The customer must be `ACTIVE` and on KYC `LEVEL_ONE` or above. A virtual account named after a customer can't be renamed. Required when your business is set to name every new virtual account after a customer; optional otherwise.",
+            "description": "The `customerReference` of one of your merchant customers. The virtual account is then named `<your business prefix>/<customer name>` from the customer's `customerName`, and `accountName` is not needed (if sent, it must still be a valid name, but the customer's name is used). The customer must be `ACTIVE` and on KYC `LEVEL_ONE` or above. A virtual account named after a customer can't be renamed. Optional for now. Nomba will notify you before it becomes required for your business.",
             "example": "cust-000123"
           }
         },

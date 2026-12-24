@@ -365,9 +365,9 @@ When you [create a virtual account](/nomba-api-reference/virtual-accounts/create
 - The name of a virtual account named after a customer can't be changed.
 - You can do this on your primary account or any of your sub-accounts.
 
-<Warning>
-  Some businesses are required to name every virtual account after a verified customer. For them, creating a virtual account without `merchantCustomerRef` returns `400` with `merchantCustomerRef is required: pass a valid merchantCustomerRef to create a virtual account`.
-</Warning>
+<Note>
+  `merchantCustomerRef` is optional for now. Nomba will notify you before it becomes required for your business. From then on, creating a virtual account without it returns `400` with `merchantCustomerRef is required: pass a valid merchantCustomerRef to create a virtual account`.
+</Note>
 
 ## Close a customer
 
@@ -419,6 +419,7 @@ Errors use the standard response, with `code` set to the HTTP status and the rea
 | `400` | The document is already used for another customer. | `This document is already used for another customer's proof of address` |
 | `403` | The document reference wasn't issued to your business. | `Invalid document reference for this account.` |
 | `400` | The close was refused, for example because the customer account still has a balance. | `The customer can't be closed: ...` |
+| `403` | Merchant customers aren't available for your business yet. | `Merchant Customers isn't available for your account.` |
 | `403` | Your business is restricted from using merchant customers. | `Access denied. Your account has been restricted from Merchant Customers. Please contact your account manager.` |
 | `404` | The customer doesn't exist for your business. | `Customer not found` |
 | `409` | The reference is taken. | `customerReference was already used with different details` |
