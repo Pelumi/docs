@@ -146,6 +146,7 @@
                       "docs/products/global-payout/payment-methods",
                       "docs/products/global-payout/mobile-money-providers",
                       "docs/products/global-payout/authorize-transfer",
+                      "docs/products/global-payout/stablecoin-payouts",
                       "docs/products/global-payout/convert-money",
                       "docs/products/global-payout/fetch-exchange-rates",
                       "docs/products/global-payout/fetch-transaction",

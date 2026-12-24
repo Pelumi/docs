@@ -17959,7 +17959,7 @@
     },
     "/v1/global-payout/transfer/authorize": {
       "post": {
-        "description": "Initiate and authorize a cross-border transfer. Manages the complete transfer lifecycle from initiation to final authorization. Supports BANK, MobileMoney, INTERAC, FASTER_PAYMENTS, SEPA, ACH, and WIRE payment methods.",
+        "description": "Initiate and authorize a cross-border transfer. Manages the complete transfer lifecycle from initiation to final authorization. Supports BANK, MobileMoney, INTERAC, FASTER_PAYMENTS, SEPA, ACH, and WIRE payment methods, and crypto_wallet for stablecoin payouts to an on-chain address.",
         "operationId": "Authorize Transfer",
         "parameters": [
           {
@@ -17994,16 +17994,15 @@
                   "amount",
                   "sourceCurrency",
                   "destinationCurrency",
-                  "receiverName",
                   "sourceCountryIsoCode",
                   "destinationCountryIsoCode",
-                  "paymentMethod",
-                  "accountType"
+                  "paymentMethod"
                 ],
                 "properties": {
                   "amount": {
                     "type": "number",
-                    "example": 500.0
+                    "example": 500.0,
+                    "description": "What you spend, in sourceCurrency. For crypto_wallet, the USDT or USDC the receiver gets, even when paying from NGN."
                   },
                   "sourceCurrency": {
                     "type": "string",
@@ -18015,7 +18014,8 @@
                   },
                   "receiverName": {
                     "type": "string",
-                    "example": "John Cena"
+                    "example": "John Cena",
+                    "description": "Full name of the recipient. Required for every payment method except crypto_wallet."
                   },
                   "sourceCountryIsoCode": {
                     "type": "string",
@@ -18034,7 +18034,8 @@
                       "FASTER_PAYMENTS",
                       "SEPA",
                       "ACH",
-                      "WIRE"
+                      "WIRE",
+                      "crypto_wallet"
                     ],
                     "example": "MobileMoney",
                     "description": "Payment rail. Determines which additional fields are required. Use Fetch Payment Methods with code or name to get method-specific requirements."
@@ -18061,7 +18062,7 @@
                       "CORPORATE"
                     ],
                     "example": "INDIVIDUAL",
-                    "description": "Required account type of the recipient. Select one of the values returned in accountTypes from Fetch Payment Methods. ACH supports only INDIVIDUAL; WIRE supports INDIVIDUAL and CORPORATE."
+                    "description": "Account type of the recipient. Required for every payment method except crypto_wallet, which refuses it. Select one of the values returned in accountTypes from Fetch Payment Methods. ACH supports only INDIVIDUAL; WIRE supports INDIVIDUAL and CORPORATE."
                   },
                   "bankAccountType": {
                     "type": "string",
@@ -18081,6 +18082,35 @@
                     "type": "string",
                     "example": "Family support"
                   },
+                  "destinationAmount": {
+                    "type": "number",
+                    "example": 50,
+                    "description": "crypto_wallet only. Must equal amount. Required when sourceCurrency is NGN."
+                  },
+                  "cryptoDestination": {
+                    "type": "object",
+                    "description": "Required for crypto_wallet. Where the stablecoin goes.",
+                    "required": [
+                      "walletAddress",
+                      "blockchain"
+                    ],
+                    "properties": {
+                      "walletAddress": {
+                        "type": "string",
+                        "description": "The receiver's wallet address on the chosen network."
+                      },
+                      "blockchain": {
+                        "type": "string",
+                        "enum": [
+                          "TRON",
+                          "ETH",
+                          "POLYGON"
+                        ],
+                        "example": "TRON",
+                        "description": "USDT goes over TRON or ETH, USDC over ETH or POLYGON."
+                      }
+                    }
+                  },
                   "lockedExchangeRateId": {
                     "type": "string",
                     "example": "01k7pcakf0t8g03rvny3z5mr1p",
@@ -18090,7 +18120,7 @@
                     "type": "string",
                     "maxLength": 128,
                     "example": "5e246f9a-3e79-4b11-92f1-dbd98b53b308",
-                    "description": "Optional. Your own unique key for this request. Send the same key when retrying and the original transaction is returned instead of a second one being created. A key stays tied to its transaction permanently \u2014 use a new key for a new attempt."
+                    "description": "Your own unique key for this request. Required for crypto_wallet, optional otherwise. Send the same key when retrying and the original transaction is returned instead of a second one being created. A key stays tied to its transaction permanently \u2014 use a new key for a new attempt."
                   },
                   "bankAddress": {
                     "type": "string",
@@ -18174,6 +18204,84 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "cryptoPayout": {
+                          "type": "object",
+                          "description": "Only for crypto_wallet payouts. Amounts are decimal strings. A field that is not known yet, or does not apply, is left out. Use its status for the outcome.",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING",
+                                "SUCCESS",
+                                "FAILED"
+                              ]
+                            },
+                            "failureReason": {
+                              "type": "string"
+                            },
+                            "refundedTo": {
+                              "type": "string",
+                              "enum": [
+                                "SOURCE_WALLET",
+                                "USDT_WALLET"
+                              ]
+                            },
+                            "destinationAmount": {
+                              "type": "string"
+                            },
+                            "destinationCurrency": {
+                              "type": "string",
+                              "enum": [
+                                "USDT",
+                                "USDC"
+                              ]
+                            },
+                            "blockchain": {
+                              "type": "string",
+                              "enum": [
+                                "TRON",
+                                "ETH",
+                                "POLYGON"
+                              ]
+                            },
+                            "walletAddress": {
+                              "type": "string"
+                            },
+                            "txHash": {
+                              "type": "string"
+                            },
+                            "scanUrl": {
+                              "type": "string"
+                            },
+                            "ngnExchanged": {
+                              "type": "string"
+                            },
+                            "ngnFee": {
+                              "type": "string"
+                            },
+                            "ngnTotalDebited": {
+                              "type": "string"
+                            },
+                            "exchangedAmount": {
+                              "type": "string"
+                            },
+                            "exchangeRate": {
+                              "type": "string"
+                            },
+                            "quotedServiceFee": {
+                              "type": "string"
+                            },
+                            "quotedServiceFeeVat": {
+                              "type": "string"
+                            },
+                            "quotedServiceFeeCurrency": {
+                              "type": "string"
+                            },
+                            "surplusAmount": {
+                              "type": "string"
+                            }
+                          }
+                        },
                         "wtTransactionId": {
                           "type": "string",
                           "example": "01kky197w3xc6wyjenpc5r0tnp",
@@ -18768,6 +18876,84 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "cryptoPayout": {
+                          "type": "object",
+                          "description": "Only for crypto_wallet payouts. Amounts are decimal strings. A field that is not known yet, or does not apply, is left out. Use its status for the outcome.",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING",
+                                "SUCCESS",
+                                "FAILED"
+                              ]
+                            },
+                            "failureReason": {
+                              "type": "string"
+                            },
+                            "refundedTo": {
+                              "type": "string",
+                              "enum": [
+                                "SOURCE_WALLET",
+                                "USDT_WALLET"
+                              ]
+                            },
+                            "destinationAmount": {
+                              "type": "string"
+                            },
+                            "destinationCurrency": {
+                              "type": "string",
+                              "enum": [
+                                "USDT",
+                                "USDC"
+                              ]
+                            },
+                            "blockchain": {
+                              "type": "string",
+                              "enum": [
+                                "TRON",
+                                "ETH",
+                                "POLYGON"
+                              ]
+                            },
+                            "walletAddress": {
+                              "type": "string"
+                            },
+                            "txHash": {
+                              "type": "string"
+                            },
+                            "scanUrl": {
+                              "type": "string"
+                            },
+                            "ngnExchanged": {
+                              "type": "string"
+                            },
+                            "ngnFee": {
+                              "type": "string"
+                            },
+                            "ngnTotalDebited": {
+                              "type": "string"
+                            },
+                            "exchangedAmount": {
+                              "type": "string"
+                            },
+                            "exchangeRate": {
+                              "type": "string"
+                            },
+                            "quotedServiceFee": {
+                              "type": "string"
+                            },
+                            "quotedServiceFeeVat": {
+                              "type": "string"
+                            },
+                            "quotedServiceFeeCurrency": {
+                              "type": "string"
+                            },
+                            "surplusAmount": {
+                              "type": "string"
+                            }
+                          }
+                        },
                         "transactionId": {
                           "type": "string",
                           "example": "01kj9ssfwqd4a97jhdx65gmyqy"

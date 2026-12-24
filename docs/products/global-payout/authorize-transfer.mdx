@@ -35,6 +35,10 @@ The `paymentMethod` field determines which additional fields are required. Requi
 | `ACH` (United States) | `accountNumber`, `institutionCode`, `institutionName`, `accountType`, `bankAccountType`, `bankAddress`, `bankCity`, `bankState`, `bankZipCode`, `beneficiary`, `purposeOfPayment` | `narration` |
 | `WIRE` (United States) | `accountNumber`, `institutionName`, `institutionCode`, `accountType`, `bankAccountType`, `beneficiary`, `bankAddress`, `bankCity`, `bankState`, `bankZipCode`, `purposeOfPayment` | `narration` |
 
+<Note>
+  To send USDT or USDC to a wallet address, use `crypto_wallet`. It has its own required fields, and `amount` means what the receiver gets. See [Stablecoin Payouts](/docs/products/global-payout/stablecoin-payouts).
+</Note>
+
 <CodeGroup>
 ```bash MobileMoney (DRC)
 curl --request POST \
@@ -370,7 +374,7 @@ curl --request POST \
 </ParamField>
 
 <ParamField body="paymentMethod" type="string" required>
-  Payment rail to use. One of: `BANK`, `MobileMoney`, `INTERAC`, `FASTER_PAYMENTS`, `SEPA`, `ACH`, `WIRE`.
+  Payment rail to use. One of: `BANK`, `MobileMoney`, `INTERAC`, `FASTER_PAYMENTS`, `SEPA`, `ACH`, `WIRE`, or `crypto_wallet` for [stablecoin payouts](/docs/products/global-payout/stablecoin-payouts).
 </ParamField>
 
 <ParamField body="accountNumber" type="string">
