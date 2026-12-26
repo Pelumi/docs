@@ -56,6 +56,10 @@ To set up your webhooks, navigate to 'Developer' and click on 'Webhook Setup'. O
 
 - **Payout Refund** `payout_refund` : Triggered when a payout is refunded back to your Nomba account.
 
+- **Customer Address Approved** `customer_address_approved` : Triggered when Nomba approves a [merchant customer's proof of address](/docs/products/customers/merchant-customers#address-webhooks).
+
+- **Customer Address Rejected** `customer_address_rejected` : Triggered when Nomba rejects a merchant customer's proof of address.
+
 <Warning>
   Merchants should only trigger a refund to their customers when they receive the `payout_refund` webhook event after successful signature verification. Do not trigger refunds based on other webhook events such as `payout_failed` or `payment_reversal`.
 </Warning>
@@ -316,6 +320,38 @@ The content of the payload is a JSON object and it gives details about the event
     }
 }
 ```
+
+```json expandable Customer Address Approved
+{
+  "event_type": "customer_address_approved",
+  "requestId": "5c0e8d3a-1f47-4b92-a6de-93b7f2c4180e",
+  "data": {
+    "customerId": "3f0b6a52-8a1e-4f0e-9a43-1c2d5e7f9b10",
+    "customerReference": "cust-10293",
+    "kycLevel": "LEVEL_THREE",
+    "check": "ADDRESS",
+    "verificationRef": "9b1d4e76-2c58-4a03-8f6b-e07a5d3c1b29",
+    "status": "APPROVED"
+  }
+}
+```
+
+```json expandable Customer Address Rejected
+{
+  "event_type": "customer_address_rejected",
+  "requestId": "e82f6b14-7d3c-4095-b1a8-46c9d0e5f327",
+  "data": {
+    "customerId": "3f0b6a52-8a1e-4f0e-9a43-1c2d5e7f9b10",
+    "customerReference": "cust-10293",
+    "kycLevel": "LEVEL_TWO",
+    "check": "ADDRESS",
+    "verificationRef": "d47a0c93-6e21-4f5b-9c38-b2f18e6a7054",
+    "status": "REJECTED",
+    "failureCode": "DOCUMENT_EXPIRED",
+    "rejectionReason": "The bill is older than three months"
+  }
+}
+```
 </CodeGroup>
 
 ### Rejected virtual account inflows
@@ -344,6 +380,10 @@ Use the same secret key and payload to generate a hash - HMAC signature.
 
 2. **Compare signatures** :
 Match your generated hash with the nomba-signature header we sent. If they’re the same, you can trust the webhook.
+
+<Note>
+  The `customer_address_approved` and `customer_address_rejected` events have no `merchant` or `transaction` object. Use an empty string for each field taken from them, and keep every colon. The string to sign is then `{event_type}:{requestId}:::::::{nomba-timestamp}`, with seven colons before the timestamp. Make sure your code doesn't fail when those objects are missing.
+</Note>
 
 The tab below contains sample code demonstrating how to calculate the HMAC signature and compare it with the signature sent via the webhook. 
 
