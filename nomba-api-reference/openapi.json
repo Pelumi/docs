@@ -2746,6 +2746,16 @@
             },
             "description": "The client has maxed out the number of calls within a time period on this resource."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                }
+              }
+            },
+            "description": "A virtual account with this accountRef already exists."
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2755,6 +2765,16 @@
               }
             },
             "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable. Retry the request."
           }
         },
         "security": [
@@ -2900,6 +2920,16 @@
             },
             "description": "The client has maxed out the number of calls within a time period on this resource."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestError"
+                }
+              }
+            },
+            "description": "A virtual account with this accountRef already exists."
+          },
           "500": {
             "content": {
               "application/json": {
@@ -2909,6 +2939,16 @@
               }
             },
             "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable. Retry the request."
           }
         },
         "security": [
@@ -3073,6 +3113,16 @@
               }
             },
             "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable. Retry the request."
           }
         },
         "security": [
@@ -3272,6 +3322,16 @@
               }
             },
             "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable. Retry the request."
           }
         },
         "security": [
@@ -3424,6 +3484,16 @@
               }
             },
             "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable. Retry the request."
           }
         },
         "security": [
@@ -3576,6 +3646,16 @@
               }
             },
             "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable. Retry the request."
           }
         },
         "security": [
