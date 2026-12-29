@@ -477,20 +477,38 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ServerError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Service temporarily unavailable, please retry",
+                    "value": {
+                      "code": "503",
+                      "description": "Service temporarily unavailable, please retry"
+                    }
+                  }
                 }
               }
             },
-            "description": "Service temporarily unavailable. Retry the request."
+            "description": "Service temporarily unavailable, please retry"
           },
           "504": {
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ServerError"
+                },
+                "examples": {
+                  "example1": {
+                    "summary": "Not Reachable",
+                    "value": {
+                      "code": "504",
+                      "description": "Not Reachable"
+                    }
+                  }
                 }
               }
             },
-            "description": "A service Nomba depends on did not answer in time. Retry the request."
+            "description": "Not Reachable"
           }
         },
         "summary": "Revoke an access_token",
