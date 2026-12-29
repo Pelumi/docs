@@ -471,6 +471,26 @@
               }
             },
             "description": "Downstream system error."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable. Retry the request."
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerError"
+                }
+              }
+            },
+            "description": "A service Nomba depends on did not answer in time. Retry the request."
           }
         },
         "summary": "Revoke an access_token",
