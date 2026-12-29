@@ -9,7 +9,7 @@ description: "Give a verified customer their own account under your business, fu
     icon="wallet"
     href="/nomba-api-reference/customers/create-a-customer-account"
   >
-    Open an account for a customer on KYC Level 2, in NGN, USDT or USDC.
+    Open an account for a customer on KYC Level 3, in NGN, USDT or USDC.
   </Card>
   <Card
     title="Set customer account limits"
@@ -48,7 +48,7 @@ Send `POST /v1/customers/{customerId}/wallet`. The body is optional:
 - **Currencies:** `NGN`, `USDT` and `USDC`. With no body, or no `currencies`, the account is created in NGN. Every customer account holds NGN, so a customer without one gets NGN first, then any other currency you ask for.
 - **Adding a currency later:** send the same request with the currency you want. Currencies the account already holds are left as they are, and the `customerAccountId` stays the same.
 - **A currency that can't be added this time** comes back in `failedCurrencies` with a `reason`, and doesn't stop the others. Send the request again to retry it.
-- **KYC:** the customer must be active and on **KYC Level 2** (BVN and NIN verified) to create the account or add a currency. Otherwise the request fails with `400` and `Customer must be on KYC Level 2 to have a wallet`. A closing or closed customer fails the same way, with `400` and `Customer is closing or closed`.
+- **KYC:** the customer must be active and on **KYC Level 3** (BVN and NIN verified, and [proof of address](/docs/products/customers/merchant-customers#verify-a-customers-address) approved) to create the account or add a currency. Otherwise the request fails with `400` and `Customer must be on KYC Level 3 to have a wallet`. Accounts opened before this requirement keep working. A closing or closed customer fails the same way, with `400` and `Customer is closing or closed`.
 - **Invalid currencies:** an empty `currencies` list fails with `400` and `currencies must not be empty`. Any other currency fails with `400`, for example `Unsupported currency [EUR]: use NGN, USDT, USDC`.
 - The account is active as soon as it is created.
 - The call is safe to repeat: if the customer already has an account and holds every currency you ask for, you get the same `customerAccountId` back.
@@ -63,7 +63,7 @@ Send `POST /v1/customers/{customerId}/wallet`. The body is optional:
     "customerAccountId": "b7e2d4c1-5a3f-4c9e-8d21-6f0a9b3c7e52",
     "customerReference": "cust-00123",
     "customerName": "Ada Obi",
-    "kycLevel": "LEVEL_TWO",
+    "kycLevel": "LEVEL_THREE",
     "lifecycleStatus": "ACTIVE",
     "currencies": ["NGN", "USDT"],
     "failedCurrencies": [
