@@ -128,13 +128,15 @@ Enter any 4-digit PIN. The examples on this page use `9999`.
 
 </Frame>
 
-**Declined card (5484497218317651) response:**
+**Declined card (5484497218317651) response:** HTTP `400`, with the decline reason in `description`.
 
-<Frame caption="Submit Card Detail for Failed Transaction">
-
-    <img src="/images/submit-card-failed-transaction.png" style={{ borderRadius: '0.5rem' }} loading="lazy" />
-
-</Frame>
+```json
+{
+  "code": "400",
+  "description": "do not honor",
+  "message": "do not honor"
+}
+```
 
 ---
 
@@ -145,8 +147,8 @@ After submitting the successful Mastercard (`5434621074252808`), the customer is
 | OTP | Outcome | Message |
 |---|---|---|
 | `9999` | Approved | "Approved by Financial Institution" |
-| `1234` | Timeout | "Your payment has exceeded the time required to pay" |
-| `5464` | Invalid OTP | "Invalid OTP" |
+| `1234` | Timeout, HTTP `400` | "Your payment has exceeded the time required to pay" |
+| `5464` | Invalid OTP, HTTP `400` | "Invalid OTP" |
 
 
 <Frame caption="Submit Card Detail Form">
@@ -523,7 +525,7 @@ To simulate a **failed refund**, use this specific `transactionId`:
 ```
 WEB-ONLINE_C-97922-db88d4c3-a0af-4887-a089-b5d2e51b8f19
 ```
-This always returns `code: "400"` regardless of the amount.
+This always returns HTTP `400` with `code: "400"`, regardless of the amount.
 
 ---
 
@@ -531,13 +533,13 @@ This always returns `code: "400"` regardless of the amount.
 
 | What to test | How to trigger |
 |---|---|
-| Order not found | Use `orderReference: "1234567890"` — returns `404` on all endpoints |
-| Card declined | Use card `5484497218317651` |
+| Order not found | Use `orderReference: "1234567890"` — returns HTTP `404` on all endpoints |
+| Card declined | Use card `5484497218317651` — returns HTTP `400` |
 | Pay-by-bank declined | Select **Decline payment** on the test bank page |
-| OTP timeout | Submit OTP `1234` |
-| Invalid OTP | Submit OTP `5464` |
-| Failed refund | Use transactionId `WEB-ONLINE_C-97922-db88d4c3-a0af-4887-a089-b5d2e51b8f19` |
-| Failed tokenized card fetch | Use `customerEmail: "test@test.com"` |
+| OTP timeout | Submit OTP `1234` — returns HTTP `400` |
+| Invalid OTP | Submit OTP `5464` — returns HTTP `400` |
+| Failed refund | Use transactionId `WEB-ONLINE_C-97922-db88d4c3-a0af-4887-a089-b5d2e51b8f19` — returns HTTP `400` |
+| Failed tokenized card fetch | Use `customerEmail: "test@test.com"` — returns HTTP `404` |
 
 ---
 
