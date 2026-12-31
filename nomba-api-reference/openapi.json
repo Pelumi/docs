@@ -4038,7 +4038,7 @@
                     "description": {
                       "type": "string",
                       "example": "tokenized transaction completed successfully",
-                      "description": "Response description. It says the transaction completed even when the charge was declined or needs an OTP, so read `data.status` and `data.otpRequired` instead."
+                      "description": "Response description. It says the transaction completed even when the charge needs an OTP or is still being confirmed, so read `data.status` and `data.otpRequired` instead. A declined charge answers 400, with `data.status` false and the reason in `data.message`."
                     },
                     "data": {
                       "$ref": "#/components/schemas/TokenizedCardPaymentResponse"
